@@ -901,7 +901,8 @@ export class FighterRig {
     this._animTime += dt;
     const t = this._animTime;
 
-    this.root.position.set(worldX, 0, 0);
+    const worldZ = extras.worldZ || 0;
+    this.root.position.set(worldX, 0, worldZ);
     this.bodyPivot.position.y = worldY;
 
     // Smooth Muscle Mode / Beast Mode scaling!

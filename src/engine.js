@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { FighterRig } from './fighter3d.js?v=7';
-import { pickCatchphrase, pickVoiceLine, UNLOCK_RULES, DAMAGE_TABLE } from './roster.js?v=8';
+import { FighterRig } from './fighter3d.js';
+import { pickCatchphrase, pickVoiceLine, UNLOCK_RULES, DAMAGE_TABLE } from './roster.js';
 import { sfx } from './audio.js';
 
-const STAGE_HALF_WIDTH = 8.4;
+const LANDSCAPE_STAGE_HALF_WIDTH = 8.4;
+const PORTRAIT_STAGE_HALF_WIDTH = 3.5;
 const GRAVITY = 26;
 const JUMP_VEL = 11.4;
-const PUSH_MIN_DIST = 1.2;
+const PUSH_MIN_DIST = 1.25;
 
 const MOVES = {
   jab1: { duration: 0.24, hitStart: 0.06, hitEnd: 0.14, reach: 1.95, dmg: DAMAGE_TABLE.punch, meter: 9, kb: 2.2, hitstun: 0.22, height: 'mid', isHeavy: false },
@@ -39,6 +40,10 @@ const MOVES = {
   doubleCall: { duration: 0.5, hitStart: 0.14, hitEnd: 0.28, reach: 3.0, dmg: DAMAGE_TABLE.s1, meter: 0, kb: 5.2, hitstun: 0.44, height: 'mid', isHeavy: true, cost: 20, slot: 's1' },
   loveTriangle: { duration: 0.56, hitStart: 0.14, hitEnd: 0.32, reach: 4.2, dmg: DAMAGE_TABLE.s2, meter: 0, kb: 6.4, launchY: 4.5, knockdown: true, height: 'mid', isHeavy: true, cost: 24, slot: 's2' },
   jealousyAttack: { duration: 0.6, hitStart: 0.16, hitEnd: 0.42, reach: 4.0, dmg: DAMAGE_TABLE.s3, meter: 0, kb: 7.8, launchY: 5.6, knockdown: true, height: 'mid', isHeavy: true, cost: 28, slot: 's3' },
+
+  // Custom fighter fallback specials (matches createCustomFighter in roster.js)
+  loveBlast: { duration: 0.44, hitStart: 0.12, hitEnd: 0.22, reach: 0, dmg: 0, meter: 0, isProjectileOnly: true, cost: 20, slot: 's1' },
+  swagSlap: { duration: 0.5, hitStart: 0.14, hitEnd: 0.3, reach: 2.9, dmg: DAMAGE_TABLE.s3, meter: 0, kb: 7.4, launchY: 5.0, knockdown: true, height: 'mid', isHeavy: true, cost: 24, slot: 's3' },
 
   // Balanced Ultimate SHAKTI Super (42 dmg, blockable while grounded!)
   super: { duration: 1.35, hitStart: 0.5, hitEnd: 0.92, reach: 7.6, dmg: DAMAGE_TABLE.super, meter: 0, kb: 9.8, launchY: 8.6, knockdown: true, isHeavy: true, isSuper: true, cost: 100 },
@@ -83,6 +88,10 @@ export class FightingEngine {
     this.cameraTargetPos = new THREE.Vector3(0, 2.5, 10.5);
     this.cameraTargetLook = new THREE.Vector3(0, 1.7, 0);
 
+    this.isPortrait = window.innerHeight > window.innerWidth;
+    this.stageHalfWidth = this.isPortrait ? PORTRAIT_STAGE_HALF_WIDTH : LANDSCAPE_STAGE_HALF_WIDTH;
+    this._rosterListRef = [];
+
     this.inputs = { p1: this._emptyInput(), p2: this._emptyInput() };
     this._aiState = { decisionTimer: 0, wantMove: 0, wantBlock: false, wantCrouch: false };
     this._lastDashTap = { p1: { dir: 0, time: 0 }, p2: { dir: 0, time: 0 } };
@@ -102,7 +111,36 @@ export class FightingEngine {
       const inp = this.inputs[key];
       inp.punchPressed = inp.kickPressed = inp.grabPressed = false;
       inp.s1Pressed = inp.s2Pressed = inp.s3Pressed = inp.superPressed = false;
+      inp.simpleFight = false;
       inp.dashDir = 0;
+    }
+  }
+
+  clearHeldInputs() {
+    for (const key of ['p1', 'p2']) {
+      this.inputs[key] = this._emptyInput();
+    }
+  }
+
+  setPortraitMode(isPortrait) {
+    const changed = this.isPortrait !== isPortrait;
+    this.isPortrait = isPortrait;
+    this.stageHalfWidth = isPortrait ? PORTRAIT_STAGE_HALF_WIDTH : LANDSCAPE_STAGE_HALF_WIDTH;
+    if (this.arena?.setStageBounds) this.arena.setStageBounds(this.stageHalfWidth);
+    if (!changed) return;
+
+    // Re-layout live title / select / roster previews immediately on orientation change
+    if (this.phase === 'menu' && this.titleRigs.length > 0 && this._rosterListRef.length > 0) {
+      this.showTitleLineup(this._rosterListRef);
+    } else if (this.phase === 'select' && this.fighters.length === 2) {
+      this.fighters[0].x = isPortrait ? -1.65 : -2.65;
+      this.fighters[1].x = isPortrait ? 1.65 : 2.65;
+    } else if (this.phase === 'roster' && this.fighters.length === 1) {
+      this.fighters[0].x = isPortrait ? 0 : 1.9;
+    } else if (['intro', 'fighting', 'roundOver'].includes(this.phase)) {
+      for (const f of this.fighters) {
+        f.x = Math.max(-this.stageHalfWidth, Math.min(this.stageHalfWidth, f.x));
+      }
     }
   }
 
@@ -152,13 +190,28 @@ export class FightingEngine {
   showTitleLineup(roster) {
     this._clearAllRigs();
     this.vfx.clear();
-    const positions = [-4.6, -1.65, 1.65, 4.6];
+    this._rosterListRef = roster;
+    const positions = this.isPortrait
+      ? [
+          { x: -2.2, z: -0.55 },
+          { x: -0.78, z: 0.45 },
+          { x: 0.78, z: 0.45 },
+          { x: 2.2, z: -0.55 },
+        ]
+      : [
+          { x: -4.6, z: 0 },
+          { x: -1.65, z: 0 },
+          { x: 1.65, z: 0 },
+          { x: 4.6, z: 0 },
+        ];
     roster.slice(0, 4).forEach((cfg, idx) => {
       const rig = new FighterRig(cfg);
       this.scene.add(rig.root);
+      const pos = positions[idx] || { x: 0, z: 0 };
       this.titleRigs.push({
         rig,
-        x: positions[idx] ?? 0,
+        x: pos.x,
+        z: pos.z,
         facing: idx < 2 ? 1 : -1,
       });
     });
@@ -169,8 +222,9 @@ export class FightingEngine {
     this._clearAllRigs();
     this.vfx.clear();
     this.previewYaw = 0;
-    const f1 = this._makeFighter(p1Config, 'p1', -2.65);
-    const f2 = this._makeFighter(p2Config, 'p2', 2.65);
+    const startX = this.isPortrait ? 1.65 : 2.65;
+    const f1 = this._makeFighter(p1Config, 'p1', -startX);
+    const f2 = this._makeFighter(p2Config, 'p2', startX);
     f1.state = 'select';
     f2.state = 'select';
     this.fighters = [f1, f2];
@@ -184,8 +238,8 @@ export class FightingEngine {
     this._clearAllRigs();
     this.vfx.clear();
     this.previewYaw = 0;
-    // Offset fighter right so the left-hand info panel NEVER hides them!
-    const f1 = this._makeFighter(config, 'p1', 1.9);
+    // Center in portrait (info card sits at bottom); offset right in landscape
+    const f1 = this._makeFighter(config, 'p1', this.isPortrait ? 0 : 1.9);
     f1.state = 'select';
     this.fighters = [f1];
     this.ui.setCinematic(false);
@@ -219,8 +273,10 @@ export class FightingEngine {
   _startRound() {
     this._clearAllRigs();
     this.vfx.clear();
-    const f1 = this._makeFighter(this._p1Config, 'p1', -3.0);
-    const f2 = this._makeFighter(this._p2Config, 'p2', 3.0, this.isBossFight);
+    const startX = this.isPortrait ? 1.85 : 3.0;
+    const f1 = this._makeFighter(this._p1Config, 'p1', -startX);
+    const f2 = this._makeFighter(this._p2Config, 'p2', startX, this.isBossFight);
+    if (this.arena?.setStageBounds) this.arena.setStageBounds(this.stageHalfWidth);
     if (this.round > 1) { f1.superMeter = 55; f2.superMeter = 55; }
     if (this.suddenDeath) { f1.hp = 20; f2.hp = 20; }
     this.fighters = [f1, f2];
@@ -246,8 +302,18 @@ export class FightingEngine {
   }
 
   togglePause() {
-    if (this.phase === 'fighting') { this._pausedFrom = this.phase; this.phase = 'paused'; return true; }
-    if (this.phase === 'paused') { this.phase = this._pausedFrom || 'fighting'; return false; }
+    if (this.phase === 'fighting') {
+      this._pausedFrom = this.phase;
+      this.phase = 'paused';
+      this.clearHeldInputs();
+      sfx.stopVoice();
+      return true;
+    }
+    if (this.phase === 'paused') {
+      this.phase = this._pausedFrom || 'fighting';
+      this.clearHeldInputs();
+      return false;
+    }
     return false;
   }
 
@@ -258,6 +324,14 @@ export class FightingEngine {
   _speakEvent(f, key, interrupt = false, opts = {}) {
     const fallback = pickVoiceLine(f.config, key) || '';
     return sfx.playEvent(f.config.id, key, fallback, { interrupt, ...opts });
+  }
+
+  _speakSpecialSequence(f, moveName, fallbackEventKey, fallbackText = '') {
+    const seq = sfx.getSpecialSequence(f.config.id, moveName);
+    if (seq && seq.length) {
+      return sfx.playSequence(seq) || fallbackText;
+    }
+    return this._speakEvent(f, fallbackEventKey, true) || fallbackText;
   }
 
   _canUseSpecial(f, slot) {
@@ -275,7 +349,7 @@ export class FightingEngine {
     if (moveName === 'bulletCharge') {
       f.vx = f.facing * 12.2;
       this.vfx.spawnDust(new THREE.Vector3(f.x, 0.1, 0), 12, '#60606b');
-      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.9, 0), this._speakEvent(f, 's1') || 'Bullet se bach ke!', 'heavy');
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.9, 0), this._speakSpecialSequence(f, 'bulletCharge', 's1', 'Bullet se bach ke!'), 'heavy');
       if (this.ui.setTicker) this.ui.setTicker('BREAKING: JEET ne apni Royal Enfield Bullet seedha charge kar di!');
       sfx.bulletRev();
     } else if (moveName === 'pillionPower') {
@@ -283,13 +357,13 @@ export class FightingEngine {
       this.vfx.spawnHeartProjectile(origin, f.facing, '#ff2e63', f.side, 12.5, 10, (t, d, c, p) => {
         this._applyHit(f, t, { dmg: d, meter: 4, kb: 3.8, hitstun: 0.3, isHeavy: false }, p, c);
       }, 0.5);
-      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.9, 0), this._speakEvent(f, 's2') || 'Pillion Power!', 'heavy');
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.9, 0), this._speakSpecialSequence(f, 'pillionPower', 's2', 'Pillion Power!'), 'heavy');
       sfx.bulletRev();
     } else if (moveName === 'thunderKick') {
       f.vx = f.facing * 7.2;
       this.vfx.spawnLightningStrike(f.x + f.facing * 1.9, '#29b6ff');
       this.vfx.spawnRing(origin, '#ff7b00', 3.6, false);
-      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.9, 0), this._speakEvent(f, 's3') || '350 CC Thunder!', 'heavy');
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.9, 0), this._speakSpecialSequence(f, 'thunderKick', 's3', '350 CC Thunder!'), 'heavy');
       sfx.bulletRev(); sfx.superImpact();
     // SUMIT – Dumbbell Destroyer
     } else if (moveName === 'dumbbellSmash') {
@@ -297,18 +371,18 @@ export class FightingEngine {
         this._applyHit(f, t, { dmg: d, meter: 6, kb: 6.5, knockdown: true, isHeavy: true }, p, c);
         sfx.dumbbellClang();
       });
-      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.9, 0), this._speakEvent(f, 's1') || 'Dumbbell Smash!', 'heavy');
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.9, 0), this._speakSpecialSequence(f, 'dumbbellSmash', 's1', 'Dumbbell Smash!'), 'heavy');
       sfx.dumbbellClang();
     } else if (moveName === 'proteinPunch') {
       f.muscleTimer = Math.max(f.muscleTimer, 4.0);
       f.vx = f.facing * 7.2;
       this.vfx.spawnRing(origin, '#ff2e2e', 3.2, false);
-      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 3.0, 0), this._speakEvent(f, 's2') || 'Protein ka power!', 'heavy');
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 3.0, 0), this._speakSpecialSequence(f, 'proteinPunch', 's2', 'Protein ka power!'), 'heavy');
       sfx.dumbbellClang(); sfx.superActivate();
     } else if (moveName === 'lucknowCar') {
       // SUMIT SIGNATURE FUNNY ATTACK: Real 3D car enters, honks, scoops opponent & speeds off!
       this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 3.1, 0), 'LUCKNOW CHALTE HAI! 🚗', 'super');
-      this._speakEvent(f, 's3', true);
+      this._speakSpecialSequence(f, 'lucknowCar', 's3', 'Bhai, Lucknow chalte hai!');
       sfx.carHorn();
       sfx.tyreScreech();
       if (this.ui.setTicker) this.ui.setTicker('BREAKING NEWS: SUMIT bola "Bhai, Lucknow chalte hai!" — Car aa gayi!!');
@@ -325,14 +399,15 @@ export class FightingEngine {
         this.vfx.spawnPaperBurst(p, 12);
       });
       this.vfx.spawnPaperBurst(origin, 8);
-      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.8, 0), this._speakEvent(f, 's1') || 'Assignment pending!', 'heavy');
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.8, 0), this._speakSpecialSequence(f, 'assignmentPending', 's1', 'Assignment pending!'), 'heavy');
       if (this.ui.setTicker) this.ui.setTicker('BREAKING: DURGESH ne DSA aur Maths ki kitaabein phenk di!');
       sfx.whoosh();
     } else if (moveName === 'codingError') {
       sfx.keyboardTyping();
       this.vfx.spawnErrorPopup(f.x, f.y + 3.55);
-      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.8, 0), this._speakEvent(f, 's2') || 'ERROR 404!', 'block');
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.8, 0), this._speakSpecialSequence(f, 'codingError', 's2', 'ERROR 404!'), 'block');
       setTimeout(() => {
+        if (this.phase !== 'fighting') return;
         sfx.errorBuzz();
         f.vx = f.facing * 8.6;
         this.vfx.spawnCodingGlitch(new THREE.Vector3(f.x + f.facing * 0.9, f.y + 1.4, 0));
@@ -343,8 +418,7 @@ export class FightingEngine {
         this._applyHit(f, t, { dmg: d, meter: 6, kb: 6.4, launchY: 4.6, knockdown: true, isHeavy: true }, p, c);
       });
       this.vfx.spawnHeartBurst(new THREE.Vector3(f.x - f.facing * 0.7, f.y + 2.0, 0), '#ff4da6', 14, 1.1);
-      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.8, 0), this._speakEvent(f, 's3', true) || 'GF Call!', 'heavy');
-      setTimeout(() => sfx.playEvent('durgesh_gf', 's3Gf', 'E suno ji! Humse baat karo pehle!'), 380);
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.8, 0), this._speakSpecialSequence(f, 'gfCall', 's3', 'GF Call!'), 'heavy');
       if (this.ui.setTicker) this.ui.setTicker('BREAKING: DURGESH ki Bihari GF ka call aa gaya! Coding ruki!');
     // ADARSH – Double Trouble
     } else if (moveName === 'doubleCall') {
@@ -356,21 +430,29 @@ export class FightingEngine {
       this.vfx.spawnHeartProjectile(new THREE.Vector3(origin.x, origin.y - 0.15, 0), f.facing, '#b44dff', f.side, 11.2, 9, (t, d, c, p) => {
         this._applyHit(f, t, { dmg: d, meter: 4, kb: 3.2, hitstun: 0.3, isHeavy: false }, p, c);
       });
-      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.8, 0), this._speakEvent(f, 's1', true) || 'Baby, help!', 'heavy');
-      setTimeout(() => sfx.playEvent('adarsh_gf1', 's1Companion', 'Coming baby! Pink power ready!'), 300);
-      setTimeout(() => sfx.playEvent('adarsh_gf2', 's1Companion', 'Hatt jao, main sambhaal lungi!'), 850);
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.8, 0), this._speakSpecialSequence(f, 'doubleCall', 's1', 'Double Call!'), 'heavy');
     } else if (moveName === 'loveTriangle') {
       sfx.portalChime();
       this.vfx.spawnLoveTriangleRush(opp.x);
-      this.vfx.spawnCallout(new THREE.Vector3(opp.x, opp.y + 2.6, 0), this._speakEvent(f, 's2', true) || 'LOVE TRIANGLE!', 'heavy');
+      this.vfx.spawnCallout(new THREE.Vector3(opp.x, opp.y + 2.6, 0), this._speakSpecialSequence(f, 'loveTriangle', 's2', 'LOVE TRIANGLE!'), 'heavy');
     } else if (moveName === 'jealousyAttack') {
       sfx.portalChime(); sfx.notifPing();
       this.vfx.spawnLoveTriangleRush(opp.x);
       this.vfx.spawnHeartBurst(new THREE.Vector3(opp.x, opp.y + 1.5, 0), '#ff2e88', 20, 1.4);
-      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.9, 0), this._speakEvent(f, 's3', true) || 'JEALOUSY ATTACK!', 'heavy');
-      setTimeout(() => sfx.playEvent('adarsh_gf1', 's3Gf', 'Oye! Adarsh sirf mere saath coffee pe jayega!'), 380);
-      setTimeout(() => sfx.playEvent('adarsh_gf2', 's3Gf', 'Excuse me?! Pehle maine message kiya tha!'), 1250);
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.9, 0), this._speakSpecialSequence(f, 'jealousyAttack', 's3', 'JEALOUSY ATTACK!'), 'heavy');
       if (this.ui.setTicker) this.ui.setTicker('BREAKING: ADARSH ki dono GFs mein jhagda — opponent phas gaya!');
+    // Custom fighter moves
+    } else if (moveName === 'loveBlast') {
+      this.vfx.spawnHeartProjectile(origin, f.facing, f.config.colors.accent || '#ff4da6', f.side, 12.0, DAMAGE_TABLE.s1, (t, d, c, p) => {
+        this._applyHit(f, t, { dmg: d, meter: 5, kb: 4.5, hitstun: 0.34, isHeavy: true }, p, c);
+      });
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.8, 0), phrase, 'heavy');
+      sfx.portalChime();
+    } else if (moveName === 'swagSlap') {
+      f.vx = f.facing * 7.5;
+      this.vfx.spawnShockwave(f.x + f.facing * 1.1, f.config.colors.accent || '#ffd32a');
+      this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.8, 0), phrase, 'heavy');
+      sfx.superImpact();
     } else {
       this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 2.7, 0), phrase, 'heavy');
     }
@@ -420,22 +502,15 @@ export class FightingEngine {
 
       if (f.config.id === 'jeet') {
         sfx.bulletRev();
-        this._speakEvent(f, 'superStart', true);
-        setTimeout(() => sfx.playEvent('jeet_gf', 'superGf', 'Chalo, uda do sabko! Woo-hoo!'), 650);
       } else if (f.config.id === 'sumit') {
         sfx.dumbbellClang();
-        this._speakEvent(f, 'superStart', true);
       } else if (f.config.id === 'durgesh') {
         sfx.desiDhol();
         sfx.portalChime();
-        sfx.playEvent('durgesh_gf', 'superGf', 'Humse baat karo pehle! Coding toh kal bhi ho jaayega!', { interrupt: true });
-        setTimeout(() => this._speakEvent(f, 'superStart', false), 750);
       } else if (f.config.id === 'adarsh') {
         sfx.portalChime();
-        this._speakEvent(f, 'superStart', true);
-        setTimeout(() => sfx.playEvent('adarsh_gf1', 'superGf', 'Pink heart blast! Chalo udha do!'), 650);
-        setTimeout(() => sfx.playEvent('adarsh_gf2', 'superGf', 'Purple storm! Khatam kar do isko!'), 1350);
       }
+      this._speakSpecialSequence(f, 'super', 'superStart', f.config.superName);
       sfx.superActivate();
       this.vfx.spawnCallout(new THREE.Vector3(f.x, f.y + 3.0, 0), f.config.superName, 'super');
       this.vfx.spawnRing(new THREE.Vector3(f.x, 0.15, 0), f.config.colors.aura || '#ffd32a', 5.4, true);
@@ -660,7 +735,7 @@ export class FightingEngine {
       f.vx = 0;
     } else if (MOVES[f.state]) {
       const def = MOVES[f.state];
-      if (!['bulletPunch', 'proteinPunch'].includes(f.state)) f.vx *= Math.exp(-dt * 7.5);
+      if (!['bulletCharge', 'pillionPower', 'proteinPunch'].includes(f.state)) f.vx *= Math.exp(-dt * 7.5);
 
       // Responsive spec combo chains! (J+J+J, J+J+K, J+K+K, K+K, Down+J+J, Down+J+K)
       const chainLen = f.comboChain.length;
@@ -696,11 +771,12 @@ export class FightingEngine {
         this._startMove(f, opp, 'airKick');
       } else if (f.y === 0) {
         const wantsGrab = inp.grabPressed || (inp.punchPressed && inp.kickPressed);
+        const allowFwdSpecial = !inp.simpleFight;
         if (inp.superPressed && f.superMeter >= 100) {
           this._startMove(f, opp, 'super');
-        } else if ((inp.s1Pressed || (holdingForward && inp.punchPressed)) && this._canUseSpecial(f, 's1')) {
+        } else if ((inp.s1Pressed || (allowFwdSpecial && holdingForward && inp.punchPressed)) && this._canUseSpecial(f, 's1')) {
           this._startMove(f, opp, specs.s1.type);
-        } else if ((inp.s2Pressed || (holdingForward && inp.kickPressed)) && this._canUseSpecial(f, 's2')) {
+        } else if ((inp.s2Pressed || (allowFwdSpecial && holdingForward && inp.kickPressed)) && this._canUseSpecial(f, 's2')) {
           this._startMove(f, opp, specs.s2.type);
         } else if (inp.s3Pressed && this._canUseSpecial(f, 's3')) {
           this._startMove(f, opp, specs.s3.type);
@@ -746,7 +822,7 @@ export class FightingEngine {
         if (f.state === 'jump' || f.state === 'airKick') f.state = 'idle';
       }
     }
-    f.x = Math.max(-STAGE_HALF_WIDTH, Math.min(STAGE_HALF_WIDTH, f.x));
+    f.x = Math.max(-this.stageHalfWidth, Math.min(this.stageHalfWidth, f.x));
   }
 
   _resolvePushbox(f1, f2) {
@@ -755,13 +831,68 @@ export class FightingEngine {
     if (dist < PUSH_MIN_DIST && Math.abs(f1.y - f2.y) < 1.35) {
       const overlap = (PUSH_MIN_DIST - dist) / 2;
       const dir = dx >= 0 ? 1 : -1;
-      f1.x = Math.max(-STAGE_HALF_WIDTH, f1.x - dir * overlap);
-      f2.x = Math.min(STAGE_HALF_WIDTH, f2.x + dir * overlap);
+      f1.x = Math.max(-this.stageHalfWidth, f1.x - dir * overlap);
+      f2.x = Math.min(this.stageHalfWidth, f2.x + dir * overlap);
     }
   }
 
+  _fitDistanceForWidth(spanX, minZ = 10.5, maxZ = 24.0) {
+    const aspect = Math.max(0.35, this.camera.aspect || 0.5625);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+    const tanH = tanV * aspect;
+    const zNeeded = (spanX * 0.5) / tanH;
+    return Math.max(minZ, Math.min(maxZ, zNeeded));
+  }
+
   _updateCamera(dt) {
-    if (this.phase === 'menu' || this.phase === 'loading') {
+    if (this.isPortrait) {
+      if (this.phase === 'menu' || this.phase === 'loading') {
+        const t = performance.now() * 0.00035;
+        const z = this._fitDistanceForWidth(7.8, 12.6, 22.0);
+        this.cameraTargetPos.set(Math.sin(t) * 0.3, 1.9, z);
+        this.cameraTargetLook.set(0, 1.15, 0);
+      } else if (this.phase === 'roster' && this.fighters.length === 1) {
+        const z = this._fitDistanceForWidth(4.4, 10.6, 17.0);
+        this.cameraTargetPos.set(0, 1.75, z);
+        this.cameraTargetLook.set(0, -0.35, 0);
+      } else if (this.phase === 'select') {
+        const z = this._fitDistanceForWidth(6.6, 11.8, 20.5);
+        this.cameraTargetPos.set(0, 1.95, z);
+        this.cameraTargetLook.set(0, 0.72, 0);
+      } else if (this.fighters.length >= 2) {
+        const [f1, f2] = this.fighters;
+        const midX = (f1.x + f2.x) * 0.5;
+        const dist = Math.abs(f1.x - f2.x);
+        const maxY = Math.max(f1.y, f2.y);
+        const wideSpriteBonus = (
+          f1.config.sprites?.specialStates?.includes(f1.state) ||
+          f2.config.sprites?.specialStates?.includes(f2.state)
+        ) ? 2.0 : 0;
+        const knockdownBonus = (
+          f1.state === 'knockdown' || f1.state === 'ko' ||
+          f2.state === 'knockdown' || f2.state === 'ko'
+        ) ? 3.8 : 0;
+        const tallBonus = (f1.state === 'super' || f2.state === 'super' || f1.muscleTimer > 0 || f2.muscleTimer > 0) ? 1.5 : 0;
+        if (this.superCinematicTimer > 0 && this.superFocusSide) {
+          const hero = this.superFocusSide === 'p1' ? f1 : f2;
+          const z = this._fitDistanceForWidth(Math.max(6.2, dist + 3.4), 11.6, 22.0);
+          this.cameraTargetPos.set(midX * 0.8 + hero.x * 0.2, 1.95, z);
+          this.cameraTargetLook.set(midX * 0.8 + hero.x * 0.2, 1.1, 0);
+        } else if (this.phase === 'roundOver' || this.phase === 'matchOver') {
+          const z = this._fitDistanceForWidth(Math.max(6.2, dist + 4.4), 11.6, 22.0);
+          this.cameraTargetPos.set(midX, 1.95, z);
+          this.cameraTargetLook.set(midX, 1.0, 0);
+        } else {
+          // Always keep BOTH complete fighters (heads, outfits, legs, knockdowns) inside 9:16 frame
+          const spanX = Math.max(6.2, dist + 3.85 + wideSpriteBonus + knockdownBonus + tallBonus);
+          const zoomZ = this._fitDistanceForWidth(spanX, 11.4, 24.0);
+          const camY = 2.0 + maxY * 0.26;
+          // Shift look.y slightly below torso center so fighters sit cleanly between top HUD & bottom controls
+          this.cameraTargetPos.set(midX, camY, zoomZ);
+          this.cameraTargetLook.set(midX, 0.92 + maxY * 0.22, 0);
+        }
+      }
+    } else if (this.phase === 'menu' || this.phase === 'loading') {
       const t = performance.now() * 0.00035;
       // Centered open frame so ALL 4 fighters fit cleanly between top title and bottom button strip!
       this.cameraTargetPos.set(Math.sin(t) * 0.8, 2.05, 13.6);
@@ -795,7 +926,8 @@ export class FightingEngine {
       }
     }
 
-    this.camera.position.lerp(this.cameraTargetPos, 1 - Math.exp(-dt * 6.5));
+    const camLerp = this.isPortrait ? 13.5 : 6.5;
+    this.camera.position.lerp(this.cameraTargetPos, 1 - Math.exp(-dt * camLerp));
     if (this.shake > 0.01 && this.cameraShakeEnabled) {
       this.camera.position.x += (Math.random() - 0.5) * this.shake;
       this.camera.position.y += (Math.random() - 0.5) * this.shake * 0.8;
@@ -870,13 +1002,13 @@ export class FightingEngine {
     // Update live Title Screen 4-fighter lineup
     if (this.titleRigs.length > 0) {
       for (const item of this.titleRigs) {
-        item.rig.updateVisual('select', item.facing, item.x, 0, 0, 0, dt, {});
+        item.rig.updateVisual('select', item.facing, item.x, 0, 0, 0, dt, { worldZ: item.z || 0 });
       }
     }
 
     if (this.fighters.length === 1 && this.phase === 'roster') {
       const f = this.fighters[0];
-      f.rig.updateVisual('select', 1, 1.9, 0, 0, 100, dt, {});
+      f.rig.updateVisual('select', 1, f.x, 0, 0, 100, dt, {});
       f.rig.bodyPivot.rotation.y += this.previewYaw;
     } else if (this.fighters.length === 2) {
       const [f1, f2] = this.fighters;

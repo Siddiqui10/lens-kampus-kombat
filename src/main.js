@@ -1,11 +1,42 @@
 import * as THREE from 'three';
-import { ROSTER, ARENAS, UNLOCK_RULES, createCustomFighter, pickCatchphrase, pickVoiceLine } from './roster.js?v=8';
+import { ROSTER, ARENAS, UNLOCK_RULES, createCustomFighter, pickCatchphrase, pickVoiceLine } from './roster.js';
 import { ArenaManager } from './arena3d.js';
-import { VFXManager } from './vfx.js?v=8';
-import { FightingEngine } from './engine.js?v=10';
-import { sfx } from './audio.js?v=3';
+import { VFXManager } from './vfx.js';
+import { FightingEngine } from './engine.js';
+import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
+
+const isTouchDevice = () => {
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+  const hasTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+  const mobileUA = /android|iphone|ipod|ipad|mobile/i.test(navigator.userAgent);
+  return Boolean(coarse || mobileUA || (hasTouch && window.innerWidth <= 960));
+};
+
+const isPortraitNow = () => {
+  if (window.matchMedia) return window.matchMedia('(orientation: portrait)').matches;
+  return window.innerHeight >= window.innerWidth;
+};
+
+// Short mobile button labels for each character-specific special move
+const SHORT_MOVE_LABELS = {
+  bulletCharge: 'BULLET',
+  pillionPower: 'PILLION',
+  thunderKick: 'THUNDER',
+  dumbbellSmash: 'DUMBBELL',
+  proteinPunch: 'PROTEIN',
+  lucknowCar: 'LUCKNOW',
+  assignmentPending: 'BOOKS',
+  codingError: 'ERROR',
+  gfCall: 'GF CALL',
+  doubleCall: '2× CALL',
+  loveTriangle: 'TRIANGLE',
+  jealousyAttack: 'JEALOUSY',
+  loveBlast: 'BLAST',
+  swagSlap: 'SLAP',
+};
+const shortLabel = (spec, fallback) => SHORT_MOVE_LABELS[spec?.type] || (spec?.name || fallback).split(' ')[0].slice(0, 8).toUpperCase();
 
 function showFatalError(msg) {
   $('webgl-error').classList.remove('hidden');
@@ -37,17 +68,21 @@ const state = {
 
 const getFighter = (id) => state.roster.find((f) => f.id === id) || state.roster[0];
 
-// Setup Three.js
+// Setup Three.js (mobile-optimized for Snapchat WebView)
 let scene, camera, renderer, arena, vfx, engine;
+const mobileBoot = isTouchDevice();
 try {
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 120);
-  camera.position.set(0, 2.75, 11.4);
+  const bootW = window.visualViewport?.width || window.innerWidth;
+  const bootH = window.visualViewport?.height || window.innerHeight;
+  const bootPortrait = bootH >= bootW;
+  camera = new THREE.PerspectiveCamera(bootPortrait ? 48 : 44, bootW / Math.max(1, bootH), 0.1, 120);
+  camera.position.set(0, 2.1, bootPortrait ? 13.5 : 11.4);
 
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
+  renderer = new THREE.WebGLRenderer({ antialias: !mobileBoot, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileBoot ? 1.5 : 2));
+  renderer.setSize(bootW, bootH);
+  renderer.shadowMap.enabled = !mobileBoot;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -56,6 +91,7 @@ try {
   arena = new ArenaManager(scene);
   arena.load(state.arena);
   vfx = new VFXManager(scene, $('callouts-layer'), camera);
+  vfx.setMobilePerf(mobileBoot);
 } catch (err) {
   showFatalError(err.message);
   throw err;
@@ -104,18 +140,27 @@ const uiCallbacks = {
     updateSide('p1', f1, eng.wins.p1, 'P1');
     updateSide('p2', f2, eng.wins.p2, eng.mode === '2p' ? 'P2' : 'CPU');
 
-    // Update P1 Circular Special Power Orbs (Desktop #sp-orb-* AND Mobile #t-btn-* live Locked / Hits / Cooldown / Ready!)
+    // Update Desktop #sp-orb-* AND Simplified Mobile Controls (max 4 buttons: FIGHT + SP1 + SP2 + SP3/ULT)
     const specs = f1.config.specials || {};
+    const ultReady = f1.superMeter >= 100;
     ['s1', 's2', 's3'].forEach((sl) => {
-      const s = specs[sl] || {};
-      const req = s.hitsReq || UNLOCK_RULES[`${sl}Hits`] || 3;
+      const s = specs[sl];
+      const hasSpec = Boolean(s);
+      const req = s?.hitsReq || UNLOCK_RULES[`${sl}Hits`] || 3;
       const remHits = Math.max(0, req - (f1.hitsLanded || 0));
       const cd = f1.cooldowns?.[sl] || 0;
-      const cost = s.cost || 20;
+      const maxCd = s?.cooldown || UNLOCK_RULES.cooldowns[sl] || 4.0;
+      const cost = s?.cost || 20;
       let stateCls = 'ready';
       let deskText = 'READY!';
       let mobText = 'GO!';
-      if (remHits > 0) {
+      let cdPct = 0;
+
+      if (!hasSpec) {
+        stateCls = 'locked';
+        deskText = '—';
+        mobText = '—';
+      } else if (remHits > 0) {
         stateCls = 'locked';
         deskText = `${remHits} HIT${remHits > 1 ? 'S' : ''}`;
         mobText = `${remHits}H`;
@@ -123,27 +168,52 @@ const uiCallbacks = {
         stateCls = 'cooling';
         deskText = `${cd.toFixed(1)}s`;
         mobText = `${cd.toFixed(1)}s`;
+        cdPct = Math.max(0, Math.min(100, (cd / maxCd) * 100));
       } else if (f1.superMeter < cost) {
         stateCls = 'locked';
         deskText = `${Math.round(cost)} MP`;
         mobText = `${Math.round(cost)}%`;
       }
+
       const orb = $(`sp-orb-${sl}`);
       const badge = $(`sp-badge-${sl}`);
       if (orb && badge) {
+        orb.classList.toggle('hidden', !hasSpec);
         orb.classList.remove('locked', 'cooling', 'ready');
         orb.classList.add(stateCls);
         badge.textContent = deskText;
       }
+
+      // Mobile button update — slot 3 morphs into ULTIMATE whenever SHAKTI hits 100%!
       const tBtn = $(`t-btn-${sl}`);
+      const tIcon = $(`t-icon-${sl}`);
+      const tLbl = $(`t-lbl-${sl}`);
       const tBadge = $(`t-badge-${sl}`);
+      const tCd = $(`t-cd-${sl}`);
       if (tBtn && tBadge) {
-        tBtn.classList.remove('locked', 'cooling', 'ready');
-        tBtn.classList.add(stateCls);
-        tBadge.textContent = mobText;
+        if (sl === 's3' && ultReady) {
+          tBtn.classList.remove('hidden', 'locked', 'cooling');
+          tBtn.classList.add('ready', 'ult-mode');
+          tBtn.setAttribute('aria-disabled', 'false');
+          tBtn.title = `ULTIMATE: ${f1.config.superName || 'SUPER'}`;
+          if (tIcon) tIcon.textContent = f1.config.superIcon || '★';
+          if (tLbl) tLbl.textContent = 'ULT';
+          tBadge.textContent = 'MAX!';
+          if (tCd) tCd.style.setProperty('--cd-pct', '0%');
+        } else {
+          tBtn.classList.toggle('hidden', !hasSpec);
+          tBtn.classList.remove('locked', 'cooling', 'ready', 'ult-mode');
+          tBtn.classList.add(stateCls);
+          tBtn.setAttribute('aria-disabled', stateCls === 'ready' ? 'false' : 'true');
+          tBtn.title = s?.name || sl.toUpperCase();
+          if (tIcon) tIcon.textContent = s?.icon || '⚡';
+          if (tLbl) tLbl.textContent = shortLabel(s, sl.toUpperCase());
+          tBadge.textContent = mobText;
+          if (tCd) tCd.style.setProperty('--cd-pct', `${cdPct}%`);
+        }
       }
     });
-    const ultReady = f1.superMeter >= 100;
+
     const ultOrb = $('sp-orb-ult');
     const ultBadge = $('sp-badge-ult');
     if (ultOrb && ultBadge) {
@@ -151,15 +221,8 @@ const uiCallbacks = {
       ultOrb.classList.toggle('locked', !ultReady);
       ultBadge.textContent = ultReady ? 'READY!' : `${Math.round(f1.superMeter)}%`;
     }
-    const tUlt = $('t-btn-super');
-    const tUltBadge = $('t-badge-ult');
-    if (tUlt && tUltBadge) {
-      tUlt.classList.toggle('ready', ultReady);
-      tUlt.classList.toggle('locked', !ultReady);
-      tUltBadge.textContent = ultReady ? 'MAX!' : `${Math.round(f1.superMeter)}%`;
-    }
-    // Guarantee mobile controls never stay hidden or show up late during a fight!
-    if (isTouchDevice() && ['intro', 'fighting', 'roundOver'].includes(eng.phase) && !(isPhoneLike() && isPortraitNow())) {
+    // Keep touch controls visible during active battle (portrait or landscape)
+    if (isTouchDevice() && ['intro', 'fighting', 'roundOver'].includes(eng.phase)) {
       $('touch-controls').classList.remove('hidden');
     }
   },
@@ -219,28 +282,10 @@ const uiCallbacks = {
 engine = new FightingEngine(scene, camera, vfx, arena, uiCallbacks);
 saveCoins(state.coins);
 
-// ====== SCREEN, MOBILE LANDSCAPE & FULLSCREEN HELPERS ======
+// ====== SCREEN, PORTRAIT VIEWPORT & FULLSCREEN HELPERS ======
 function hideAllScreens() {
-  ['screen-title', 'screen-select', 'screen-roster', 'screen-pause', 'screen-gameover', 'hud', 'touch-controls'].forEach((id) => $(id).classList.add('hidden'));
+  ['screen-title', 'screen-select', 'screen-roster', 'screen-pause', 'screen-gameover', 'hud', 'touch-controls'].forEach((id) => $(id)?.classList.add('hidden'));
 }
-
-const isTouchDevice = () => {
-  const coarse = window.matchMedia('(pointer: coarse)').matches;
-  const hasTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
-  const mobileUA = /android|iphone|ipod|ipad|mobile/i.test(navigator.userAgent);
-  return coarse || mobileUA || (hasTouch && window.innerWidth <= 960);
-};
-
-const isPhoneLike = () => {
-  const minSide = Math.min(window.screen?.width || window.innerWidth, window.screen?.height || window.innerHeight);
-  const hasTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window || window.matchMedia('(pointer: coarse)').matches;
-  return hasTouch && (minSide <= 900 || /android|iphone|ipod|ipad|mobile/i.test(navigator.userAgent));
-};
-
-const isPortraitNow = () => {
-  if (window.matchMedia) return window.matchMedia('(orientation: portrait)').matches;
-  return window.innerHeight > window.innerWidth;
-};
 
 const getFullscreenElement = () =>
   document.fullscreenElement ||
@@ -248,71 +293,31 @@ const getFullscreenElement = () =>
   document.msFullscreenElement ||
   null;
 
-const canUseFullscreen = () => {
-  const el = document.documentElement;
-  return Boolean(el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen);
-};
-
-async function enterFullscreenAndLandscape() {
-  const el = document.documentElement;
+async function toggleFullscreen() {
+  sfx.ensureContext();
   try {
+    const el = document.documentElement;
     if (!getFullscreenElement()) {
       if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
       else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
       else if (el.msRequestFullscreen) el.msRequestFullscreen();
-    }
-  } catch {
-    // Browsers block silent fullscreen without a user gesture; handled via #fs-prompt-chip / first tap
-  }
-  try {
-    if (screen.orientation?.lock) await screen.orientation.lock('landscape');
-  } catch {
-    // Unsupported on iOS Safari or non-fullscreen contexts
-  }
-  updateFullscreenUI();
-  scheduleResize();
-}
-
-async function toggleFullscreen() {
-  sfx.ensureContext();
-  try {
-    if (!getFullscreenElement()) {
-      await enterFullscreenAndLandscape();
     } else if (document.exitFullscreen) {
       await document.exitFullscreen();
     } else if (document.webkitExitFullscreen) {
       document.webkitExitFullscreen();
     }
   } catch {
-    // Safe ignore
+    // Fullscreen optional / blocked inside embedded WebViews
   }
   updateFullscreenUI();
   scheduleResize();
 }
 
 let loadingStarted = false;
-let autoPausedByRotate = false;
-let autoFsArmed = false;
-
-function armFirstTapFullscreen() {
-  if (autoFsArmed || getFullscreenElement() || !canUseFullscreen() || !isPhoneLike()) return;
-  autoFsArmed = true;
-  const onFirstTap = () => {
-    autoFsArmed = false;
-    if (isPhoneLike() && !isPortraitNow() && !getFullscreenElement()) {
-      enterFullscreenAndLandscape();
-    }
-  };
-  window.addEventListener('pointerdown', onFirstTap, { once: true, capture: true });
-}
+let autoPausedByVisibility = false;
 
 function updateFullscreenUI() {
   const fsOn = Boolean(getFullscreenElement());
-  const chip = $('fs-prompt-chip');
-  if (chip) {
-    const showChip = isPhoneLike() && !isPortraitNow() && !fsOn && canUseFullscreen();
-    chip.classList.toggle('hidden', !showChip);
-  }
   const hudBtn = $('btn-fullscreen-hud');
   if (hudBtn) hudBtn.textContent = fsOn ? '🗗' : '⛶';
   const titleBtn = $('btn-fullscreen-title');
@@ -321,63 +326,43 @@ function updateFullscreenUI() {
 
 function syncTouchControls() {
   const inBattle = ['intro', 'fighting', 'roundOver'].includes(engine.phase);
-  const pausedByUser = engine.phase === 'paused' && !autoPausedByRotate;
-  const showTouch = isTouchDevice() && inBattle && !pausedByUser && !(isPhoneLike() && isPortraitNow());
+  const showTouch = isTouchDevice() && inBattle && engine.phase !== 'paused';
   $('touch-controls').classList.toggle('hidden', !showTouch);
+  if (!showTouch) resetJoystick();
 }
 
 function resizeViewport() {
   const w = window.visualViewport?.width || window.innerWidth;
   const h = window.visualViewport?.height || window.innerHeight;
   if (w <= 0 || h <= 0) return;
+  const portrait = h >= w;
   camera.aspect = w / h;
+  camera.fov = portrait ? 48 : 44;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
+  engine.setPortraitMode(portrait);
 }
 
 function scheduleResize() {
   resizeViewport();
   setTimeout(resizeViewport, 120);
-  setTimeout(resizeViewport, 340);
+  setTimeout(resizeViewport, 320);
 }
 
-function applyOrientationState(fromRotation = false) {
+function applyOrientationState() {
   const touch = isTouchDevice();
-  const phone = isPhoneLike();
   const portrait = isPortraitNow();
 
   document.body.classList.toggle('is-touch', touch);
-  document.body.classList.toggle('is-mobile-portrait', phone && portrait);
-  document.body.classList.toggle('is-mobile-landscape', phone && !portrait);
+  document.body.classList.toggle('is-portrait', portrait);
+  document.body.classList.toggle('is-landscape', !portrait);
 
-  const rotateOverlay = $('rotate-overlay');
-  if (phone && portrait) {
-    rotateOverlay.classList.remove('hidden');
-    if (engine.phase === 'fighting' && !autoPausedByRotate) {
-      autoPausedByRotate = true;
-      engine.togglePause();
-    }
-    syncTouchControls();
-    updateFullscreenUI();
-    return;
-  }
+  vfx.setMobilePerf(touch);
+  engine.setPortraitMode(portrait);
 
-  // Landscape (or desktop): hide rotate gate & launch/resume automatically!
-  rotateOverlay.classList.add('hidden');
-  if (autoPausedByRotate && engine.phase === 'paused') {
-    autoPausedByRotate = false;
-    engine.togglePause();
-    $('screen-pause').classList.add('hidden');
-  }
   if (!loadingStarted) {
     loadingStarted = true;
     runLoadingSequence();
-  }
-  if (phone && fromRotation && !getFullscreenElement()) {
-    enterFullscreenAndLandscape();
-    armFirstTapFullscreen();
-  } else if (phone && !getFullscreenElement()) {
-    armFirstTapFullscreen();
   }
   syncTouchControls();
   updateFullscreenUI();
@@ -425,17 +410,23 @@ function launchMatch(isBoss = false) {
     $('hud-s2-label').textContent = p1Cfg.specials.s2?.name || 'Spec 2';
     $('hud-s3-label').textContent = p1Cfg.specials.s3?.name || 'Spec 3';
     ['s1', 's2', 's3'].forEach((sl) => {
-      const icon = p1Cfg.specials[sl]?.icon || '⚡';
+      const s = p1Cfg.specials[sl];
+      const icon = s?.icon || '⚡';
       if ($(`sp-icon-${sl}`)) $(`sp-icon-${sl}`).textContent = icon;
       if ($(`t-icon-${sl}`)) $(`t-icon-${sl}`).textContent = icon;
-      if ($(`sp-orb-${sl}`)) $(`sp-orb-${sl}`).title = p1Cfg.specials[sl]?.name || sl;
+      if ($(`t-lbl-${sl}`)) $(`t-lbl-${sl}`).textContent = shortLabel(s, sl.toUpperCase());
+      if ($(`sp-orb-${sl}`)) $(`sp-orb-${sl}`).title = s?.name || sl;
+      if ($(`t-btn-${sl}`)) {
+        $(`t-btn-${sl}`).title = s?.name || sl;
+        $(`t-btn-${sl}`).classList.toggle('hidden', !s);
+      }
     });
   }
   if ($('sp-icon-ult')) $('sp-icon-ult').textContent = p1Cfg.superIcon || '★';
-  if ($('t-icon-ult')) $('t-icon-ult').textContent = p1Cfg.superIcon || '★';
   $('hud-ult-label').textContent = p1Cfg.superName || 'SUPER';
   // Start match FIRST so engine.phase === 'intro' before syncTouchControls() runs!
   engine.startMatch(p1Cfg, getFighter(state.p2Id), state.mode, state.difficulty, isBoss);
+  arena.setStageBounds(engine.stageHalfWidth);
   syncTouchControls();
 }
 
@@ -722,22 +713,13 @@ $('set-quality').addEventListener('change', (e) => {
 $('btn-fullscreen').addEventListener('click', toggleFullscreen);
 $('btn-fullscreen-hud')?.addEventListener('click', toggleFullscreen);
 $('btn-fullscreen-title')?.addEventListener('click', toggleFullscreen);
-$('fs-prompt-chip')?.addEventListener('click', () => {
-  sfx.ensureContext();
-  enterFullscreenAndLandscape();
-});
-$('btn-enter-landscape-fs')?.addEventListener('click', async () => {
-  sfx.ensureContext();
-  await enterFullscreenAndLandscape();
-  // Even if orientation lock isn't supported on iOS, check state & resize cleanly
-  setTimeout(() => applyOrientationState(false), 180);
-});
 
 // Pause & Result
 function handlePauseToggle() {
-  autoPausedByRotate = false;
+  autoPausedByVisibility = false;
   const paused = engine.togglePause();
   $('screen-pause').classList.toggle('hidden', !paused);
+  if (paused) resetJoystick();
   syncTouchControls();
 }
 $('btn-pause-hud').addEventListener('click', handlePauseToggle);
@@ -875,83 +857,175 @@ window.addEventListener('keyup', (e) => {
   });
 });
 
-// Multi-Touch Safe Controls (supports simultaneous move + jump + attack + specials + block!)
-const activeTouchPointers = new Map();
+// ====== SIMPLIFIED MOBILE TOUCH CONTROLS: Virtual Joystick + Max 4 Buttons ======
 const touchControlsEl = $('touch-controls');
 touchControlsEl?.addEventListener('contextmenu', (e) => e.preventDefault());
 
-function applyTouchHold(act, val, record = null) {
-  const p1 = engine.inputs.p1;
-  if (act === 'left') p1.left = val;
-  else if (act === 'right') p1.right = val;
-  else if (act === 'jump') p1.up = val;
-  else if (act === 'crouch') p1.down = val;
-  else if (act === 'block') {
-    if (val) {
-      const f1 = engine.fighters[0];
-      const backKey = f1 && f1.facing === -1 ? 'right' : 'left';
-      if (record) record.backKey = backKey;
-      p1[backKey] = true;
-    } else if (record?.backKey) {
-      p1[record.backKey] = false;
-    }
+const joyZone = $('joystick-zone');
+const joyBase = $('joystick-base');
+const joyThumb = $('joystick-thumb');
+let joyPointerId = null;
+let joyCenter = { x: 0, y: 0, radius: 46 };
+let fightTapCount = 0;
+
+function resetJoystick() {
+  joyPointerId = null;
+  if (joyThumb) joyThumb.style.transform = 'translate(-50%, -50%)';
+  if (joyBase) joyBase.classList.remove('active', 'dir-left', 'dir-right', 'dir-up');
+  const p1 = engine?.inputs?.p1;
+  if (p1) {
+    p1.left = false;
+    p1.right = false;
+    p1.up = false;
+    p1.down = false;
   }
 }
 
-function releaseTouchPointer(e, btn) {
-  const rec = activeTouchPointers.get(e.pointerId);
-  if (!rec) return;
-  activeTouchPointers.delete(e.pointerId);
-  btn.classList.remove('pressed');
-  // Only release directional hold if no other active pointer is holding the same action
-  const stillHeld = Array.from(activeTouchPointers.values()).some((r) => r.act === rec.act);
-  if (!stillHeld) applyTouchHold(rec.act, false, rec);
+function updateJoystickFromClient(cx, cy) {
+  const dxRaw = cx - joyCenter.x;
+  const dyRaw = cy - joyCenter.y;
+  const dist = Math.hypot(dxRaw, dyRaw);
+  const maxR = joyCenter.radius;
+  const clamped = Math.min(dist, maxR);
+  const angle = Math.atan2(dyRaw, dxRaw);
+  const ox = dist > 0 ? Math.cos(angle) * clamped : 0;
+  const oy = dist > 0 ? Math.sin(angle) * clamped : 0;
+
+  if (joyThumb) {
+    joyThumb.style.transform = `translate(calc(-50% + ${ox.toFixed(1)}px), calc(-50% + ${oy.toFixed(1)}px))`;
+  }
+
+  const nx = ox / maxR;
+  const ny = oy / maxR;
+  const p1 = engine.inputs.p1;
+  p1.left = nx < -0.22;
+  p1.right = nx > 0.22;
+  p1.up = ny < -0.58;
+  p1.down = ny > 0.65;
+
+  if (joyBase) {
+    joyBase.classList.toggle('dir-left', p1.left);
+    joyBase.classList.toggle('dir-right', p1.right);
+    joyBase.classList.toggle('dir-up', p1.up);
+  }
 }
 
+if (joyZone && joyBase) {
+  joyZone.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sfx.ensureContext();
+    if (joyPointerId !== null) return;
+    joyPointerId = e.pointerId;
+    try { joyZone.setPointerCapture(e.pointerId); } catch {}
+    const rect = joyBase.getBoundingClientRect();
+    joyCenter = {
+      x: rect.left + rect.width * 0.5,
+      y: rect.top + rect.height * 0.5,
+      radius: Math.max(36, rect.width * 0.36),
+    };
+    joyBase.classList.add('active');
+    updateJoystickFromClient(e.clientX, e.clientY);
+  });
+
+  joyZone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    e.preventDefault();
+    updateJoystickFromClient(e.clientX, e.clientY);
+  });
+
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => {
+    joyZone.addEventListener(ev, (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+  });
+}
+
+// Right-side simplified action buttons: FIGHT + SPECIAL 1 + SPECIAL 2 + SPECIAL 3 / ULTIMATE
 document.querySelectorAll('#touch-controls .t-btn').forEach((btn) => {
   const act = btn.dataset.action;
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     sfx.ensureContext();
-    if (isPhoneLike() && !getFullscreenElement() && canUseFullscreen()) enterFullscreenAndLandscape();
     try { btn.setPointerCapture(e.pointerId); } catch {}
-    const rec = { act, backKey: null };
-    activeTouchPointers.set(e.pointerId, rec);
     btn.classList.add('pressed');
+    try { navigator.vibrate?.(12); } catch {}
+
     const p1 = engine.inputs.p1;
-    applyTouchHold(act, true, rec);
-    if (act === 'punch') p1.punchPressed = true;
-    else if (act === 'kick') p1.kickPressed = true;
-    else if (act === 'grab') p1.grabPressed = true;
-    else if (act === 's1') p1.s1Pressed = true;
-    else if (act === 's2') p1.s2Pressed = true;
-    else if (act === 's3') p1.s3Pressed = true;
-    else if (act === 'super') p1.superPressed = true;
+    const f1 = engine.fighters[0];
+    if (act === 'fight') {
+      p1.simpleFight = true;
+      // Seamless single-button combos: airborne -> kick, grounded -> punch combo with occasional kick variety
+      if (f1 && f1.y > 0.08) {
+        p1.kickPressed = true;
+      } else if (f1 && ['idle', 'walkFwd', 'walkBack', 'crouch'].includes(f1.state) && fightTapCount % 4 === 3) {
+        p1.kickPressed = true;
+        fightTapCount += 1;
+      } else {
+        p1.punchPressed = true;
+        fightTapCount += 1;
+      }
+    } else if (act === 's1') {
+      p1.s1Pressed = true;
+    } else if (act === 's2') {
+      p1.s2Pressed = true;
+    } else if (act === 's3') {
+      // Slot 3 smartly triggers ULTIMATE at 100% SHAKTI, otherwise character's Special 3!
+      if (f1 && f1.superMeter >= 100) p1.superPressed = true;
+      else p1.s3Pressed = true;
+    }
   });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) =>
-    btn.addEventListener(ev, (e) => releaseTouchPointer(e, btn))
-  );
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => {
+    btn.addEventListener(ev, () => btn.classList.remove('pressed'));
+  });
 });
 
-// React to rotation, viewport changes (address bar hide/show), and fullscreen transitions
-window.addEventListener('resize', () => applyOrientationState(false));
-window.addEventListener('orientationchange', () => setTimeout(() => applyOrientationState(true), 120));
+// Prevent accidental scroll / pinch-zoom during gameplay (allow inside scrollable modals)
+document.addEventListener('touchmove', (e) => {
+  if (e.target.closest?.('.modal-card, .roster-info-panel, .arena-picker')) return;
+  e.preventDefault();
+}, { passive: false });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+// Safe interruption / Snapchat backgrounding pause & resume
+function handleAppHidden() {
+  resetJoystick();
+  engine.clearHeldInputs();
+  sfx.suspend();
+  if (engine.phase === 'fighting') {
+    autoPausedByVisibility = true;
+    engine.togglePause();
+    $('screen-pause').classList.remove('hidden');
+    syncTouchControls();
+  }
+}
+
+function handleAppVisible() {
+  prevTime = performance.now();
+  sfx.resume();
+  scheduleResize();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) handleAppHidden();
+  else handleAppVisible();
+});
+window.addEventListener('pagehide', handleAppHidden);
+window.addEventListener('pageshow', handleAppVisible);
+
+// React to resize / viewport changes cleanly (no forced rotation!)
+window.addEventListener('resize', applyOrientationState);
+window.addEventListener('orientationchange', () => setTimeout(applyOrientationState, 120));
 window.visualViewport?.addEventListener('resize', scheduleResize);
 document.addEventListener('fullscreenchange', () => { updateFullscreenUI(); scheduleResize(); });
 document.addEventListener('webkitfullscreenchange', () => { updateFullscreenUI(); scheduleResize(); });
-if (window.matchMedia) {
-  const orientMQ = window.matchMedia('(orientation: landscape)');
-  const onOrientChange = () => applyOrientationState(true);
-  if (orientMQ.addEventListener) orientMQ.addEventListener('change', onOrientChange);
-  else if (orientMQ.addListener) orientMQ.addListener(onOrientChange);
-}
 
 let prevTime = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
-  engine.update((now - prevTime) / 1000);
+  const rawDt = Math.max(0, Math.min(0.05, (now - prevTime) / 1000));
   prevTime = now;
+  engine.update(rawDt);
   renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);
-applyOrientationState(false);
+applyOrientationState();

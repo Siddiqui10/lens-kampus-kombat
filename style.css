@@ -9,6 +9,8 @@
   --super: #ff9f1a;
   --glass: rgba(12, 16, 28, 0.78);
   --border: rgba(255, 255, 255, 0.16);
+  --font-display: 'Impact', 'Arial Black', 'Franklin Gothic Heavy', system-ui, sans-serif;
+  --font-ui: 'Segoe UI', 'Roboto', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
 * {
@@ -22,14 +24,16 @@
 }
 
 html, body {
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
   background: var(--bg-dark);
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: var(--font-ui);
   color: #fff;
-  touch-action: manipulation;
+  touch-action: none;
 }
 
 #game-root {
@@ -70,7 +74,7 @@ html, body {
 
 .callout {
   position: absolute;
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   letter-spacing: 2px;
   font-size: 2.3rem;
   color: #fff258;
@@ -175,7 +179,7 @@ html, body {
 .ticker-badge {
   background: var(--gold);
   color: #141414;
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 0.9rem;
   letter-spacing: 1.5px;
   padding: 1px 8px;
@@ -251,7 +255,7 @@ html, body {
 }
 
 .portrait-badge {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.8rem;
   letter-spacing: 1px;
   color: #fff;
@@ -270,7 +274,7 @@ html, body {
 }
 
 .fighter-name {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.6rem;
   letter-spacing: 1.5px;
   text-shadow: 2px 2px 0 #000;
@@ -410,7 +414,7 @@ html, body {
 }
 
 .super-ready {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1rem;
   color: #fff258;
   text-shadow: 0 0 10px #ff9900, 1px 1px 0 #000;
@@ -437,7 +441,7 @@ html, body {
 }
 
 #match-timer {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 3.4rem;
   line-height: 0.95;
   color: #fff;
@@ -480,7 +484,7 @@ html, body {
 .combo-badge.right { right: 32px; }
 
 .combo-count {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 4rem;
   line-height: 0.9;
   color: #fff258;
@@ -488,7 +492,7 @@ html, body {
 }
 
 .combo-text {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.3rem;
   letter-spacing: 2px;
   text-shadow: 2px 2px 0 #000;
@@ -511,7 +515,7 @@ html, body {
 }
 
 #announce-text {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: clamp(4rem, 11vw, 8.5rem);
   letter-spacing: 5px;
   line-height: 1;
@@ -524,7 +528,7 @@ html, body {
 }
 
 #announce-sub {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: clamp(1.4rem, 3vw, 2.3rem);
   letter-spacing: 3px;
   color: #fff;
@@ -591,7 +595,7 @@ html, body {
   transform: scale(1.1);
 }
 
-/* Touch Controls — LEFT: Classic Move & Jump D-Pad | RIGHT: Specials + Normal Fight */
+/* Simplified Portrait Mobile Controls: LEFT = Virtual Joystick | RIGHT = FIGHT + up to 3 Specials (Max 4 buttons) */
 #touch-controls {
   position: absolute;
   inset: 0;
@@ -600,130 +604,208 @@ html, body {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 10px max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  padding: 0 max(16px, env(safe-area-inset-right)) max(26px, calc(env(safe-area-inset-bottom) + 18px)) max(16px, env(safe-area-inset-left));
   touch-action: none;
 }
 
-.touch-dpad, .touch-actions {
+/* LEFT: Semi-transparent Virtual Movement Joystick */
+.joystick-zone {
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px 4px 4px;
+}
+
+.joystick-base {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.34);
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.08) 0%, rgba(10, 14, 24, 0.36) 72%);
+  backdrop-filter: blur(4px);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.38), 0 6px 20px rgba(0, 0, 0, 0.32);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.joystick-base.active {
+  border-color: rgba(0, 210, 255, 0.85);
+  background: radial-gradient(circle at center, rgba(0, 210, 255, 0.16) 0%, rgba(10, 14, 24, 0.45) 75%);
+}
+
+.joy-arrow {
+  position: absolute;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.38);
+  pointer-events: none;
+  transition: color 0.1s ease, transform 0.1s ease;
+}
+.joy-arrow.left { left: 10px; top: 50%; transform: translateY(-50%); }
+.joy-arrow.right { right: 10px; top: 50%; transform: translateY(-50%); }
+.joy-arrow.up { top: 9px; left: 50%; transform: translateX(-50%); }
+
+.joystick-base.dir-left .joy-arrow.left,
+.joystick-base.dir-right .joy-arrow.right,
+.joystick-base.dir-up .joy-arrow.up {
+  color: #54e8ff;
+}
+
+.joystick-thumb {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.82), rgba(0, 190, 255, 0.65) 55%, rgba(0, 95, 160, 0.72));
+  border: 2.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48), 0 0 12px rgba(0, 210, 255, 0.45);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.joy-hint {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.62);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+/* RIGHT: Quarter-circle thumb arc — strictly MAX 4 buttons (FIGHT + SP1 + SP2 + SP3/ULT) */
+.touch-actions-arc {
+  position: relative;
+  width: 176px;
+  height: 170px;
   pointer-events: auto;
   touch-action: none;
 }
 
-.touch-dpad {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.t-mid-row {
-  display: flex;
-  gap: 38px;
-}
-
 .t-btn {
-  width: 52px;
-  height: 52px;
+  position: absolute;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.5);
-  background: rgba(12, 16, 28, 0.62);
+  border: 2.5px solid rgba(255, 255, 255, 0.62);
+  background: rgba(12, 16, 28, 0.68);
   color: #fff;
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: var(--font-ui);
   font-weight: 700;
-  font-size: 1rem;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(5px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   touch-action: none;
-  transition: transform 0.08s ease, background 0.08s ease, box-shadow 0.14s ease, border-color 0.14s ease;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), background 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease, opacity 0.16s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.46);
+  overflow: visible;
 }
 
 .t-btn.pressed,
 .t-btn:active {
-  background: rgba(255, 207, 51, 0.65);
-  color: #111;
+  transform: scale(0.88) !important;
+  filter: brightness(1.25);
+}
+
+/* Main Large FIGHT Button */
+.t-fight {
+  right: 0;
+  bottom: 0;
+  width: 88px;
+  height: 88px;
+  border-width: 3px;
   border-color: #fff;
-  transform: scale(0.91);
+  background: linear-gradient(145deg, rgba(255, 115, 0, 0.92), rgba(230, 42, 42, 0.9));
+  box-shadow: 0 8px 24px rgba(255, 80, 0, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.35);
 }
 
-.touch-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.touch-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.t-act {
-  width: 54px;
-  height: 54px;
+.t-fight .t-ico {
+  font-size: 2rem;
   line-height: 1;
 }
 
-.t-act .t-main {
-  font-size: 1.2rem;
+.t-fight-lbl {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  letter-spacing: 1.5px;
   line-height: 1;
-}
-
-.t-act small {
-  font-size: 0.52rem;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  opacity: 0.94;
   margin-top: 2px;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65);
 }
 
-.t-punch { border-color: rgba(0, 210, 255, 0.9); background: rgba(0, 95, 145, 0.64); }
-.t-kick { border-color: rgba(255, 130, 0, 0.9); background: rgba(155, 65, 0, 0.64); }
-.t-grab { border-color: rgba(190, 110, 255, 0.88); background: rgba(95, 30, 145, 0.62); }
-.t-block { border-color: rgba(112, 232, 255, 0.88); background: rgba(18, 68, 95, 0.64); }
-
-/* Special Power Circular Orbs on Mobile */
+/* Character-Specific Special Buttons arranged in clean thumb arc */
 .t-orb {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  border-width: 2.5px;
-  background: rgba(12, 16, 28, 0.78);
+  width: 60px;
+  height: 60px;
+  background: rgba(12, 16, 28, 0.72);
 }
+
+#t-btn-s1 { right: 106px; bottom: 8px; }
+#t-btn-s2 { right: 86px; bottom: 84px; }
+#t-btn-s3 { right: 10px; bottom: 106px; }
 
 .t-orb .t-ico {
-  font-size: 1.2rem;
+  font-size: 1.38rem;
   line-height: 1;
+  z-index: 2;
+}
+
+.t-orb .t-lbl {
+  font-size: 0.44rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: rgba(255, 255, 255, 0.88);
+  text-transform: uppercase;
+  line-height: 1;
+  margin-top: 1px;
+  z-index: 2;
+  max-width: 52px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .t-orb .t-sub {
   position: absolute;
-  bottom: -7px;
+  bottom: -8px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(8, 10, 16, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.32);
   border-radius: 999px;
-  padding: 0 5px;
+  padding: 1px 6px;
   font-size: 0.5rem;
-  font-weight: 700;
+  font-weight: 800;
   color: #ffe285;
   white-space: nowrap;
-  line-height: 1.3;
+  line-height: 1.25;
+  z-index: 3;
+}
+
+/* Cooldown radial sweep ring */
+.t-cd-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(rgba(255, 71, 87, 0.72) var(--cd-pct, 0%), transparent var(--cd-pct, 0%));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  z-index: 1;
 }
 
 .t-orb.locked {
-  opacity: 0.55;
-  filter: grayscale(0.75);
+  opacity: 0.48;
+  filter: grayscale(0.8);
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
 .t-orb.cooling {
-  opacity: 0.7;
+  opacity: 0.72;
   border-color: #ff6b6b;
 }
 
@@ -731,176 +813,32 @@ html, body {
   opacity: 1;
   filter: none;
   border-color: var(--p1);
-  background: rgba(0, 120, 180, 0.68);
-  box-shadow: 0 0 14px rgba(0, 210, 255, 0.88);
-  animation: superBlink 0.7s infinite alternate;
+  background: linear-gradient(145deg, rgba(0, 145, 215, 0.85), rgba(0, 80, 160, 0.82));
+  box-shadow: 0 0 18px rgba(0, 210, 255, 0.82), inset 0 2px 6px rgba(255, 255, 255, 0.32);
+  animation: superBlink 0.72s infinite alternate;
 }
 
-.t-super {
-  width: 54px;
-  height: 54px;
-  border-color: rgba(255, 207, 51, 0.65);
-  background: rgba(90, 50, 0, 0.68);
-}
-
-.t-super.ready {
+/* Slot 3 morphs into ULTIMATE when SHAKTI reaches 100%! */
+.t-orb.ult-mode.ready {
+  width: 66px;
+  height: 66px;
+  right: 7px;
+  bottom: 103px;
   border-color: #fff;
-  background: linear-gradient(135deg, rgba(255, 115, 0, 0.95), rgba(255, 215, 0, 0.95));
-  color: #111;
-  box-shadow: 0 0 20px rgba(255, 200, 0, 0.95);
+  border-width: 3px;
+  background: linear-gradient(135deg, rgba(255, 115, 0, 0.96), rgba(255, 215, 0, 0.96));
+  color: #141414;
+  box-shadow: 0 0 26px rgba(255, 207, 51, 0.98);
 }
 
-.t-super.ready .t-sub {
+.t-orb.ult-mode.ready .t-lbl {
+  color: #141414;
+}
+
+.t-orb.ult-mode.ready .t-sub {
   background: #141414;
   color: #ffcf33;
   border-color: #ffcf33;
-}
-
-/* Floating one-tap Fullscreen Chip (phone landscape if silent fullscreen was blocked) */
-#fs-prompt-chip {
-  position: absolute;
-  top: max(8px, env(safe-area-inset-top));
-  right: max(10px, env(safe-area-inset-right));
-  z-index: 90;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--gold);
-  background: rgba(12, 16, 28, 0.88);
-  color: var(--gold);
-  font-family: 'Chakra Petch', sans-serif;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55), 0 0 12px rgba(255, 207, 51, 0.35);
-  animation: superBlink 1s infinite alternate;
-}
-
-/* Rotate-to-Landscape Fullscreen Gate (shown on phones in portrait mode!) */
-#rotate-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: radial-gradient(circle at 20% 80%, rgba(255, 115, 0, 0.32), transparent 52%),
-              radial-gradient(circle at 80% 20%, rgba(0, 195, 255, 0.32), transparent 52%),
-              #090b14;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
-  text-align: center;
-}
-
-.rotate-card {
-  max-width: 340px;
-  width: 100%;
-  background: rgba(14, 18, 32, 0.88);
-  border: 2px solid rgba(255, 207, 51, 0.55);
-  border-radius: 20px;
-  padding: 26px 20px;
-  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.65), 0 0 36px rgba(255, 150, 0, 0.22);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.rotate-phone-wrap {
-  position: relative;
-  width: 112px;
-  height: 112px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 4px;
-}
-
-.rotate-phone {
-  width: 54px;
-  height: 88px;
-  border-radius: 10px;
-  border: 3px solid var(--gold);
-  background: linear-gradient(150deg, #1a233d, #0d1222);
-  box-shadow: 0 0 24px rgba(0, 210, 255, 0.45);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  animation: rotatePhoneAnim 2.2s ease-in-out infinite;
-}
-
-.rotate-notch {
-  position: absolute;
-  top: 5px;
-  width: 18px;
-  height: 3px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.5);
-}
-
-.rotate-screen-glow {
-  font-family: 'Bangers', cursive;
-  font-size: 1.45rem;
-  letter-spacing: 1px;
-  color: var(--gold);
-  text-shadow: 0 0 12px rgba(255, 207, 51, 0.7);
-}
-
-.rotate-arrow {
-  position: absolute;
-  top: -2px;
-  right: 4px;
-  font-size: 2rem;
-  color: var(--p1);
-  text-shadow: 0 0 14px rgba(0, 210, 255, 0.8);
-  animation: pulseArrow 1.1s ease-in-out infinite alternate;
-}
-
-@keyframes rotatePhoneAnim {
-  0%, 15% { transform: rotate(0deg); }
-  45%, 70% { transform: rotate(-90deg); }
-  100% { transform: rotate(0deg); }
-}
-
-@keyframes pulseArrow {
-  from { transform: scale(0.95) rotate(-8deg); opacity: 0.75; }
-  to { transform: scale(1.15) rotate(12deg); opacity: 1; }
-}
-
-.rotate-eyebrow {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 3px;
-  color: var(--p1);
-}
-
-.rotate-card h2 {
-  font-family: 'Bangers', cursive;
-  font-size: 2.3rem;
-  letter-spacing: 2px;
-  color: #fff;
-  line-height: 1;
-  text-shadow: 3px 3px 0 #000;
-}
-
-.rotate-card p {
-  font-size: 0.88rem;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.rotate-cta {
-  width: 100%;
-  margin-top: 6px;
-  font-size: 1.25rem !important;
-  padding: 12px 16px !important;
-  animation: superBlink 1.1s infinite alternate;
-}
-
-.rotate-hint {
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.58);
 }
 
 /* Overlays */
@@ -954,7 +892,7 @@ html, body {
 }
 
 .game-title {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: clamp(2.6rem, 5.6vw, 4.4rem);
   line-height: 0.92;
   letter-spacing: 4px;
@@ -987,7 +925,7 @@ html, body {
 
 /* Buttons */
 .btn-primary, .btn-secondary, .btn-accent, .btn-ghost {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   letter-spacing: 2px;
   font-size: 1.45rem;
   padding: 12px 30px;
@@ -1040,7 +978,7 @@ html, body {
   background: none;
   border: none;
   color: rgba(255, 255, 255, 0.85);
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.9rem;
   cursor: pointer;
   text-decoration: underline;
@@ -1075,7 +1013,7 @@ html, body {
 }
 
 .select-title-block h2 {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: clamp(1.8rem, 3.6vw, 2.6rem);
   letter-spacing: 3px;
   text-shadow: 3px 3px 0 #000;
@@ -1096,7 +1034,7 @@ html, body {
   color: rgba(255, 255, 255, 0.85);
   padding: 4px 12px;
   border-radius: 999px;
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: var(--font-ui);
   font-weight: 700;
   font-size: 0.78rem;
   cursor: pointer;
@@ -1147,7 +1085,7 @@ html, body {
 }
 
 .tag-name {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 2.2rem;
   letter-spacing: 2px;
   line-height: 1.05;
@@ -1166,7 +1104,7 @@ html, body {
 }
 
 .vs-emblem {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 4.5rem;
   color: #fff258;
   text-shadow: 5px 5px 0 #141414, 0 0 28px rgba(255, 130, 0, 0.65);
@@ -1247,7 +1185,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.5rem;
   color: #fff;
   overflow: hidden;
@@ -1266,7 +1204,7 @@ html, body {
 }
 
 .card-name {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.25rem;
   letter-spacing: 1px;
   white-space: nowrap;
@@ -1352,7 +1290,7 @@ html, body {
 }
 
 .modal-header h3 {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.9rem;
   letter-spacing: 2px;
   color: var(--gold);
@@ -1437,7 +1375,7 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(0, 0, 0, 0.4);
   color: #fff;
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.9rem;
 }
 
@@ -1465,7 +1403,7 @@ html, body {
 }
 
 .ctrl-col h4 {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.35rem;
   color: var(--p1);
   margin-bottom: 8px;
@@ -1504,7 +1442,7 @@ html, body {
 }
 
 .small-modal h2, .gameover-card h2 {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 3.2rem;
   letter-spacing: 3px;
   color: var(--gold);
@@ -1535,7 +1473,7 @@ html, body {
 
 .go-stats span {
   display: block;
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 2.8rem;
   line-height: 1;
 }
@@ -1547,7 +1485,7 @@ html, body {
 }
 
 .go-dash {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 2rem;
   color: rgba(255, 255, 255, 0.4);
 }
@@ -1566,7 +1504,7 @@ html, body {
   transform: translateX(-50%);
   background: linear-gradient(90deg, #ff7b00, #ffcf33);
   color: #141414;
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.35rem;
   letter-spacing: 2px;
   padding: 4px 18px;
@@ -1722,7 +1660,7 @@ html, body {
 .load-sil span {
   display: block;
   margin-top: 4px;
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.15rem;
   letter-spacing: 1.5px;
 }
@@ -1741,7 +1679,7 @@ html, body {
 }
 
 .loading-logo h1 {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: clamp(3.6rem, 10vw, 7rem);
   letter-spacing: 5px;
   line-height: 0.92;
@@ -1751,7 +1689,7 @@ html, body {
 .loading-logo h1 span { color: var(--gold); margin-left: 10px; }
 
 .load-sub {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.6rem;
   letter-spacing: 5px;
   color: #fff;
@@ -1785,7 +1723,7 @@ html, body {
 }
 
 #loading-pct {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 1.4rem;
   color: #fff;
   margin-top: 4px;
@@ -1879,7 +1817,7 @@ html, body {
 }
 
 .roster-info-panel h3 {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 2.8rem;
   line-height: 0.95;
   letter-spacing: 2px;
@@ -1944,7 +1882,7 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: #0d1220;
   color: #fff;
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: var(--font-ui);
 }
 
 .online-box {
@@ -1958,7 +1896,7 @@ html, body {
   line-height: 1.45;
   color: #d8e8ff;
 }
-.online-box h4 { color: var(--p1); margin-bottom: 4px; font-family: 'Bangers', cursive; letter-spacing: 1px; font-size: 1.15rem; }
+.online-box h4 { color: var(--p1); margin-bottom: 4px; font-family: var(--font-display); letter-spacing: 1px; font-size: 1.15rem; }
 
 /* ====== RESULT PORTRAITS ====== */
 .go-portraits {
@@ -1983,7 +1921,7 @@ html, body {
   position: absolute;
   bottom: 0; left: 0; right: 0;
   background: rgba(0, 0, 0, 0.72);
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 0.9rem;
   letter-spacing: 1px;
 }
@@ -2018,7 +1956,7 @@ html, body {
 }
 
 .error-card h2 {
-  font-family: 'Bangers', cursive;
+  font-family: var(--font-display);
   font-size: 2rem;
   color: var(--p2);
   margin-bottom: 10px;
@@ -2044,7 +1982,7 @@ body.is-touch #special-dock {
 }
 
 /* Responsive (Mobile Landscape — handles 740×360, 844×390, 915×412, etc. where width > 820px!) */
-@media (max-width: 820px), (max-height: 540px) and (orientation: landscape) {
+@media (max-width: 820px) and (orientation: landscape), (max-height: 540px) and (orientation: landscape) {
   #controls-strip { display: none; }
   #special-dock { display: none; }
 
@@ -2229,15 +2167,361 @@ body.is-touch #special-dock {
   .go-stats small { font-size: 0.58rem; }
   .modal-stack-btns { gap: 6px; margin-top: 8px; }
 
-  /* Compact D-pad & touch buttons on short phone screens */
-  .t-btn { width: 46px; height: 46px; font-size: 0.95rem; }
-  .t-mid-row { gap: 34px; }
-  .touch-actions { gap: 7px; }
-  .touch-row { gap: 7px; }
-  .t-act { width: 48px; height: 48px; }
-  .t-act .t-main { font-size: 1.05rem; }
-  .t-act small { font-size: 0.46rem; }
-  .t-orb { width: 44px; height: 44px; }
-  .t-orb .t-ico { font-size: 1.08rem; }
-  .t-super { width: 50px; height: 50px; }
+  /* Compact joystick & 4-button arc on short landscape screens */
+  #touch-controls { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .joystick-base { width: 96px; height: 96px; }
+  .joystick-thumb { width: 42px; height: 42px; }
+  .touch-actions-arc { width: 154px; height: 148px; }
+  .t-fight { width: 74px; height: 74px; }
+  .t-fight .t-ico { font-size: 1.65rem; }
+  .t-fight-lbl { font-size: 0.84rem; }
+  .t-orb { width: 52px; height: 52px; }
+  #t-btn-s1 { right: 92px; bottom: 6px; }
+  #t-btn-s2 { right: 74px; bottom: 72px; }
+  #t-btn-s3 { right: 8px; bottom: 92px; }
+  .t-orb.ult-mode.ready { width: 58px; height: 58px; right: 5px; bottom: 89px; }
+}
+
+/* ============================================================================
+   PORTRAIT-FIRST 9:16 LAYOUT (Snapchat Web Lens & Vertical Mobile Screens)
+   Top: HUD & Health | Center: Open 3D Arena | Bottom: Joystick + Max 4 Buttons
+   ============================================================================ */
+@media (orientation: portrait) {
+  #controls-strip { display: none !important; }
+  #special-dock { display: none !important; }
+
+  /* Loading screen */
+  .loading-screen {
+    gap: 18px;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  }
+  .loading-fighters {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 360px;
+  }
+  .load-sil { width: auto; }
+  .load-sil img { width: 100%; aspect-ratio: 1; height: auto; border-radius: 12px; }
+  .load-sil span { font-size: 0.9rem; }
+  .load-eyebrow { font-size: 0.62rem; letter-spacing: 2px; }
+  .loading-logo h1 { font-size: clamp(2.8rem, 13vw, 4.2rem); letter-spacing: 2px; }
+  .loading-logo h1 span { margin-left: 4px; display: block; }
+  .load-sub { font-size: 1.05rem; letter-spacing: 3px; margin-top: 2px; }
+
+  /* Title Screen — Top Logo | Wide Open Center for all 4 fighters | Bottom 2×3 Menu */
+  #screen-title {
+    padding: max(18px, calc(env(safe-area-inset-top) + 14px)) 14px max(26px, calc(env(safe-area-inset-bottom) + 18px));
+    background: linear-gradient(180deg, rgba(8, 10, 18, 0.78) 0%, rgba(8, 10, 18, 0) 22%, rgba(8, 10, 18, 0) 64%, rgba(8, 10, 18, 0.9) 100%);
+  }
+  .title-eyebrow { font-size: 0.6rem; letter-spacing: 2px; }
+  .game-title { font-size: clamp(2.45rem, 12vw, 3.6rem); letter-spacing: 2px; }
+  .game-title span { margin-left: 6px; }
+  .title-sub { font-size: 0.72rem; letter-spacing: 2.5px; }
+  .title-menu-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+    max-width: 390px;
+    margin: 0 auto;
+  }
+  .menu-btn {
+    font-size: 0.96rem !important;
+    padding: 10px 8px !important;
+    letter-spacing: 1px;
+    width: 100%;
+  }
+  #btn-start-menu {
+    grid-column: 1 / -1;
+    font-size: 1.25rem !important;
+    padding: 12px 14px !important;
+  }
+  #btn-open-settings {
+    grid-column: 1 / -1;
+  }
+  .title-footer-row {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: 10px;
+  }
+  .coins-pill { font-size: 0.72rem; padding: 2px 9px; }
+  .text-btn { font-size: 0.76rem; }
+
+  /* In-Game HUD — clean compact top band leaving center arena HUGE & unobstructed */
+  .hud-top {
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    gap: 6px;
+    padding: max(14px, calc(env(safe-area-inset-top) + 10px)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  }
+  .fighter-hud { gap: 5px; align-items: flex-start; }
+  .portrait-frame {
+    width: 38px;
+    height: 38px;
+    border-width: 2px;
+    border-radius: 9px;
+    margin-top: 2px;
+  }
+  .portrait-badge { font-size: 1.15rem; }
+  .name-row { margin-bottom: 2px; gap: 4px; }
+  .fighter-name {
+    font-size: 1rem;
+    letter-spacing: 0.6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .round-pips { gap: 3px; flex-shrink: 0; }
+  .pip { width: 9px; height: 9px; border-width: 1.5px; }
+  .health-bar-outer {
+    height: 15px;
+    border-width: 1.5px;
+    transform: skewX(-10deg);
+  }
+  .health-bar-outer.right { transform: skewX(10deg); }
+  .meter-row { margin-top: 4px; gap: 4px; }
+  .meter-label { font-size: 0.5rem; letter-spacing: 0.4px; }
+  .super-bar-outer { height: 7px; width: 100%; transform: skewX(-10deg); }
+  .p2-hud .super-bar-outer { transform: skewX(10deg); }
+  .super-ready { font-size: 0.72rem; }
+
+  .hud-center { min-width: 78px; }
+  #round-label { font-size: 0.54rem; letter-spacing: 1px; }
+  #match-timer { font-size: 1.9rem; line-height: 0.92; }
+  .hud-mini-actions {
+    gap: 4px;
+    margin-top: 2px;
+    flex-wrap: nowrap;
+    max-width: none;
+  }
+  .mini-icon-btn {
+    width: 24px;
+    height: 24px;
+    font-size: 0.68rem;
+    border-radius: 6px;
+  }
+  /* Hide non-essential fullscreen toggle on tiny portrait HUD center to stay crisp */
+  #btn-fullscreen-hud { display: none; }
+
+  /* Keep breaking ticker ultra-compact & well above the fighters' heads */
+  #news-ticker {
+    top: max(84px, calc(env(safe-area-inset-top) + 78px));
+    max-width: 92vw;
+    font-size: 0.56rem;
+    padding: 2px 8px 2px 3px;
+    gap: 5px;
+  }
+  .ticker-badge { font-size: 0.62rem; padding: 0 5px; }
+
+  #special-toast {
+    top: max(112px, calc(env(safe-area-inset-top) + 106px));
+    font-size: 0.96rem;
+    padding: 3px 14px;
+    white-space: nowrap;
+  }
+
+  .combo-badge { top: max(144px, calc(env(safe-area-inset-top) + 138px)); }
+  .combo-badge.left { left: 12px; }
+  .combo-badge.right { right: 12px; }
+  .combo-count { font-size: 2.5rem; }
+  .combo-text { font-size: 0.78rem; letter-spacing: 1px; }
+
+  #announce-banner { top: 43%; }
+  #announce-text { font-size: clamp(2.8rem, 15vw, 4.6rem); letter-spacing: 2px; }
+  #announce-sub { font-size: clamp(1rem, 4.5vw, 1.45rem); letter-spacing: 1.5px; }
+
+  .callout { font-size: 1.35rem; max-width: 90vw; text-align: center; }
+  .callout.heavy { font-size: 1.7rem; }
+  .callout.block { font-size: 1.25rem; }
+  .callout.super { font-size: 1.5rem; white-space: normal; line-height: 1.1; }
+
+  /* Character Select — Portrait Layout */
+  .select-shell {
+    padding: max(14px, calc(env(safe-area-inset-top) + 10px)) 10px max(22px, calc(env(safe-area-inset-bottom) + 16px));
+    gap: 4px;
+  }
+  .select-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .select-title-block {
+    order: 3;
+    width: 100%;
+    margin-top: 2px;
+  }
+  .select-title-block h2 { font-size: 1.45rem; letter-spacing: 1.5px; line-height: 1; }
+  .select-header .btn-ghost, .select-header .btn-accent.small {
+    font-size: 0.86rem;
+    padding: 5px 10px;
+  }
+  .mode-pills { gap: 4px; margin-top: 4px; }
+  .mode-pill, .diff-pill, .arena-pill { font-size: 0.64rem; padding: 3px 8px; }
+  .diff-label, .arena-label { font-size: 0.62rem; margin-left: 2px; }
+
+  .select-stage-window {
+    padding: 6px 2px 0;
+    align-items: flex-start;
+    position: relative;
+  }
+  .preview-tag {
+    min-width: 0;
+    width: 41%;
+    max-width: 162px;
+    padding: 5px 8px;
+  }
+  .tag-label { font-size: 0.56rem; letter-spacing: 0.8px; }
+  .tag-name { font-size: 1.32rem; line-height: 1; }
+  .tag-sub { font-size: 0.6rem; }
+  .mini-stats { margin-top: 3px; gap: 2px; font-size: 0.54rem; }
+  .ms-bar { width: 52px; height: 5px; }
+  .tag-power { font-size: 0.58rem; margin-top: 3px; }
+  .vs-emblem {
+    font-size: 2rem;
+    margin-top: 16px;
+  }
+
+  .select-bottom { gap: 6px; }
+  .pick-indicator { flex-direction: column; gap: 2px; font-size: 0.68rem; }
+  .pick-badge { font-size: 0.62rem; padding: 2px 10px; }
+  .pick-hint { font-size: 0.62rem; }
+
+  .roster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .roster-card { padding: 6px 8px; gap: 8px; border-radius: 10px; }
+  .card-info { padding-right: 22px; }
+  .card-avatar { width: 40px; height: 40px; border-radius: 8px; }
+  .card-name { font-size: 1.05rem; }
+  .card-style { font-size: 0.62rem; }
+  .photo-swap-btn { width: 22px; height: 22px; font-size: 0.66rem; bottom: 4px; right: 4px; }
+
+  .arena-fight-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .arena-picker {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .arena-pill { white-space: nowrap; flex-shrink: 0; }
+  .fight-go-btn {
+    width: 100%;
+    font-size: 1.65rem !important;
+    padding: 10px 24px !important;
+  }
+
+  /* Character Roster Inspector — fighter centered cleanly in open top window, compact scrollable sheet below! */
+  #screen-roster .select-shell {
+    padding: max(14px, calc(env(safe-area-inset-top) + 10px)) 10px max(22px, calc(env(safe-area-inset-bottom) + 16px));
+    gap: 6px;
+    height: 100%;
+    overflow: hidden;
+  }
+  #screen-roster .select-header {
+    flex-wrap: nowrap;
+    gap: 5px;
+    min-width: 0;
+  }
+  #screen-roster .select-header h2 {
+    font-size: 1.05rem;
+    letter-spacing: 0.6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  #screen-roster .select-header .btn-ghost,
+  #screen-roster .select-header .btn-accent.small {
+    font-size: 0.68rem;
+    padding: 5px 7px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .roster-inspect-body {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 0;
+  }
+  .roster-info-panel {
+    max-width: 100%;
+    width: 100%;
+    max-height: 210px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+  .roster-info-panel h3 { font-size: 1.65rem; }
+  .ri-sub { font-size: 0.7rem; margin-bottom: 3px; }
+  .roster-info-panel p { font-size: 0.72rem; }
+  .mini-stats.big { font-size: 0.66rem; margin: 5px 0; gap: 3px; }
+  .mini-stats.big .ms-bar { width: 108px; height: 6px; }
+  .ri-moves { font-size: 0.68rem; gap: 4px; margin-top: 6px; }
+  .ri-move { padding: 4px 8px; }
+
+  /* Portrait Modals */
+  .modal-backdrop {
+    padding: max(14px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+  }
+  .modal-card { padding: 16px 14px; border-radius: 14px; }
+  .modal-header h3 { font-size: 1.45rem; }
+  .settings-grid { grid-template-columns: 1fr; gap: 10px; }
+  .creator-grid { grid-template-columns: 1fr; gap: 12px; }
+  .creator-photo-box { width: 110px; height: 110px; }
+  .field-row { grid-template-columns: 1fr; gap: 8px; }
+  .field-row.colors-row { grid-template-columns: repeat(2, 1fr); }
+  .controls-columns { grid-template-columns: 1fr; gap: 12px; }
+  .gameover-card h2 { font-size: 2.3rem; }
+  .go-portraits { gap: 12px; }
+  .go-p { width: 68px; height: 68px; }
+  .go-stats { gap: 14px; }
+  .go-stats span { font-size: 2rem; }
+  .modal-stack-btns.row { flex-direction: column; }
+  .modal-stack-btns.row button { width: 100%; }
+
+  /* Portrait Bottom Touch Controls — roomy safe-area padding for Snapchat bar! */
+  #touch-controls {
+    padding: 0 max(16px, env(safe-area-inset-right)) max(28px, calc(env(safe-area-inset-bottom) + 22px)) max(16px, env(safe-area-inset-left));
+  }
+  .joystick-base { width: 122px; height: 122px; }
+  .joystick-thumb { width: 52px; height: 52px; }
+  .touch-actions-arc { width: 176px; height: 170px; }
+  .t-fight { width: 88px; height: 88px; }
+  .t-orb { width: 58px; height: 58px; }
+  #t-btn-s1 { right: 104px; bottom: 8px; }
+  #t-btn-s2 { right: 86px; bottom: 82px; }
+  #t-btn-s3 { right: 12px; bottom: 104px; }
+  .t-orb.ult-mode.ready { width: 64px; height: 64px; right: 9px; bottom: 101px; }
+}
+
+/* Shorter portrait phones (e.g., 360×640, iPhone SE 375×667) */
+@media (orientation: portrait) and (max-height: 700px) {
+  #touch-controls {
+    padding-bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
+  }
+  .joystick-base { width: 104px; height: 104px; }
+  .joystick-thumb { width: 44px; height: 44px; }
+  .touch-actions-arc { width: 158px; height: 150px; }
+  .t-fight { width: 78px; height: 78px; }
+  .t-fight .t-ico { font-size: 1.75rem; }
+  .t-fight-lbl { font-size: 0.88rem; }
+  .t-orb { width: 52px; height: 52px; }
+  .t-orb .t-ico { font-size: 1.2rem; }
+  #t-btn-s1 { right: 92px; bottom: 6px; }
+  #t-btn-s2 { right: 76px; bottom: 72px; }
+  #t-btn-s3 { right: 10px; bottom: 92px; }
+  .t-orb.ult-mode.ready { width: 58px; height: 58px; right: 7px; bottom: 89px; }
 }

@@ -33,6 +33,47 @@ export class ArenaManager {
     this.spinners = [];
     this.currentArena = null;
     this.time = 0;
+    this.stageHalfWidth = 8.4;
+    this.boundMarkers = [];
+  }
+
+  setStageBounds(halfWidth) {
+    this.stageHalfWidth = halfWidth;
+    for (const m of this.boundMarkers) {
+      m.position.x = (m.userData.side || 1) * (halfWidth + 0.55);
+    }
+  }
+
+  _addForegroundApron(colorHex, roughness = 0.88) {
+    // Extends the stage seamlessly downward so tall 9:16 portrait screens never show sky void under controls
+    const apron = new THREE.Mesh(
+      new THREE.PlaneGeometry(48, 36),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex) })
+    );
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.set(0, -0.82, 16);
+    this.group.add(apron);
+
+    // Subtle front curb lip where fighting stage meets foreground apron
+    const curb = new THREE.Mesh(
+      new THREE.BoxGeometry(30, 0.82, 0.25),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(colorHex), roughness })
+    );
+    curb.position.set(0, -0.41, 6.1);
+    this.group.add(curb);
+  }
+
+  _addBoundMarkers(colorHex = '#ffcf33') {
+    this.boundMarkers = [];
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex), transparent: true, opacity: 0.42 });
+    const geo = new THREE.BoxGeometry(0.14, 0.04, 6.4);
+    for (const side of [-1, 1]) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(side * (this.stageHalfWidth + 0.55), 0.03, 0);
+      m.userData = { side };
+      this.group.add(m);
+      this.boundMarkers.push(m);
+    }
   }
 
   _clear() {
@@ -50,6 +91,7 @@ export class ArenaManager {
     this.crowdMembers = [];
     this.banners = [];
     this.spinners = [];
+    this.boundMarkers = [];
   }
 
   load(type = 'desiGali') {
@@ -93,9 +135,11 @@ export class ArenaManager {
 
     // Asphalt Indian street with painted orange/gold fighting zone
     const floorTex = makeCanvasGridTexture('#363842', '#4c4f5c', '#ff9900');
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.8, 11), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.82 }));
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.8, 12), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.82 }));
     floor.position.set(0, -0.4, 0); floor.receiveShadow = true;
     this.group.add(floor);
+    this._addBoundMarkers('#ff9900');
+    this._addForegroundApron('#1f2129');
 
     // Street shops & colourful shutters
     const shopColors = ['#d35400', '#2980b9', '#c0392b', '#16a085', '#f39c12'];
@@ -141,9 +185,11 @@ export class ArenaManager {
 
     // Rubber gym mat floor
     const floorTex = makeCanvasGridTexture('#1c1f26', '#2e3340', '#ff2e2e');
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.8, 11), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.65 }));
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.8, 12), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.65 }));
     floor.position.set(0, -0.4, 0); floor.receiveShadow = true;
     this.group.add(floor);
+    this._addBoundMarkers('#ff2e2e');
+    this._addForegroundApron('#12141a');
 
     // Back gym wall with LED strips & mirrors
     const wall = new THREE.Mesh(new THREE.BoxGeometry(26, 8, 0.8), new THREE.MeshStandardMaterial({ color: '#1b1d26', roughness: 0.9 }));
@@ -182,9 +228,11 @@ export class ArenaManager {
     this.group.add(hemi, sun);
 
     const floorTex = makeCanvasGridTexture('#c98e5b', '#a1683c', '#ff2e88');
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.8, 11), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.75 }));
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.8, 12), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.75 }));
     floor.position.set(0, -0.4, 0); floor.receiveShadow = true;
     this.group.add(floor);
+    this._addBoundMarkers('#ff2e88');
+    this._addForegroundApron('#5e3b22');
 
     // Festive stalls & saffron/pink banners
     const colors = ['#ff6f00', '#ff2e88', '#ffd32a', '#e60023'];
@@ -223,9 +271,11 @@ export class ArenaManager {
     this.group.add(hemi, key, rimPink, rimCyan);
 
     const floorTex = makeCanvasGridTexture('#161c36', '#00f0ff', '#ff2e93');
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.8, 11), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.25, metalness: 0.4 }));
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.8, 12), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.25, metalness: 0.4 }));
     floor.position.set(0, -0.4, 0); floor.receiveShadow = true;
     this.group.add(floor);
+    this._addBoundMarkers('#00f0ff');
+    this._addForegroundApron('#0b0f22');
 
     const rail = new THREE.Mesh(new THREE.BoxGeometry(24, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: '#00f0ff' }));
     rail.position.set(0, 1.35, -5.2);

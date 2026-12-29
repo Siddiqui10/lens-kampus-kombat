@@ -30,6 +30,8 @@ export class VFXManager {
     this.beams = [];
     this.traps = [];
     this.cars = [];
+    this.maxParticles = 140;
+    this.particleScale = 1.0;
 
     this._sparkGeo = new THREE.OctahedronGeometry(0.14, 0);
     this._orbGeo = new THREE.SphereGeometry(0.28, 12, 12);
@@ -38,6 +40,19 @@ export class VFXManager {
     this._heartGeo = createHeartGeometry(0.55);
     this._bigHeartGeo = createHeartGeometry(1.1);
     this._littiGeo = new THREE.DodecahedronGeometry(0.32, 0);
+  }
+
+  setMobilePerf(enabled) {
+    this.maxParticles = enabled ? 58 : 140;
+    this.particleScale = enabled ? 0.55 : 1.0;
+  }
+
+  _trimParticles() {
+    while (this.particles.length >= this.maxParticles) {
+      const oldest = this.particles.shift();
+      this.scene.remove(oldest.mesh);
+      if (oldest.mesh.material) oldest.mesh.material.dispose();
+    }
   }
 
   clear() {
@@ -67,20 +82,27 @@ export class VFXManager {
     const v = worldPos.clone();
     v.y += 0.4;
     v.project(this.camera);
-    const x = (v.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const x = (v.x * 0.5 + 0.5) * w;
+    const y = (-v.y * 0.5 + 0.5) * h;
+    const padX = w < 560 ? 78 : 110;
+    const minY = h > w ? 148 : 100;
+    const maxY = h > w ? h - 220 : h - 110;
 
     const el = document.createElement('div');
     el.className = `callout ${style}`;
     el.textContent = text;
-    el.style.left = `${Math.max(110, Math.min(window.innerWidth - 110, x))}px`;
-    el.style.top = `${Math.max(100, Math.min(window.innerHeight - 110, y))}px`;
+    el.style.left = `${Math.max(padX, Math.min(w - padX, x))}px`;
+    el.style.top = `${Math.max(minY, Math.min(maxY, y))}px`;
     this.calloutsLayer.appendChild(el);
     setTimeout(() => el.remove(), 950);
   }
 
   spawnHitSparks(pos, colorHex = '#ffdf40', count = 14, power = 1) {
-    for (let i = 0; i < count; i++) {
+    const n = Math.max(4, Math.round(count * this.particleScale));
+    for (let i = 0; i < n; i++) {
+      this._trimParticles();
       const mat = new THREE.MeshBasicMaterial({
         color: i % 3 === 0 ? 0xffffff : new THREE.Color(colorHex),
         transparent: true,
@@ -100,7 +122,9 @@ export class VFXManager {
   }
 
   spawnHeartBurst(pos, colorHex = '#ff2e88', count = 12, power = 1) {
-    for (let i = 0; i < count; i++) {
+    const n = Math.max(4, Math.round(count * this.particleScale));
+    for (let i = 0; i < n; i++) {
+      this._trimParticles();
       const mat = new THREE.MeshBasicMaterial({
         color: i % 2 === 0 ? new THREE.Color(colorHex) : new THREE.Color('#ff88dc'),
         transparent: true,
@@ -123,7 +147,9 @@ export class VFXManager {
   }
 
   spawnDust(pos, count = 6, color = '#d9c5a0') {
-    for (let i = 0; i < count; i++) {
+    const n = Math.max(2, Math.round(count * this.particleScale));
+    for (let i = 0; i < n; i++) {
+      this._trimParticles();
       const mat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(color),
         transparent: true,
@@ -616,7 +642,9 @@ export class VFXManager {
 
   spawnConfetti(pos, count = 42) {
     const palette = ['#ffd32a', '#ff4757', '#00d2ff', '#ff2e88', '#b44dff', '#ffffff'];
-    for (let i = 0; i < count; i++) {
+    const n = Math.max(12, Math.round(count * this.particleScale));
+    for (let i = 0; i < n; i++) {
+      this._trimParticles();
       const mat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(palette[i % palette.length]),
         transparent: true,

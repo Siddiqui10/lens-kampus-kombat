@@ -7,14 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="KAMPUS KOMBAT" />
-  <meta name="screen-orientation" content="landscape" />
   <meta name="theme-color" content="#0e1018" />
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="./manifest.json" />
   <title>KAMPUS KOMBAT – The Ultimate Showdown</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:ital,wght@0,500;0,700;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="./style.css" />
   <script type="importmap">
     {
       "imports": {
@@ -181,72 +177,45 @@
       </div>
     </div>
 
-    <!-- Mobile / Touch Controls: LEFT = Classic Move & Jump D-Pad | RIGHT = Specials & Normal Fight -->
-    <div id="touch-controls" class="hidden">
-      <div class="touch-dpad">
-        <button type="button" class="t-btn t-up" data-action="jump" aria-label="Jump">▲</button>
-        <div class="t-mid-row">
-          <button type="button" class="t-btn t-left" data-action="left" aria-label="Move Left">◀</button>
-          <button type="button" class="t-btn t-right" data-action="right" aria-label="Move Right">▶</button>
+    <!-- Simplified Portrait Mobile Controls: LEFT = Virtual Joystick | RIGHT = FIGHT + up to 3 Character Specials (max 4 buttons) -->
+    <div id="touch-controls" class="hidden" aria-label="Touch Controls">
+      <div id="joystick-zone" class="joystick-zone" role="application" aria-label="Move Joystick">
+        <div class="joystick-base" id="joystick-base">
+          <span class="joy-arrow left" aria-hidden="true">◀</span>
+          <span class="joy-arrow right" aria-hidden="true">▶</span>
+          <span class="joy-arrow up" aria-hidden="true">▲</span>
+          <div class="joystick-thumb" id="joystick-thumb"></div>
         </div>
-        <button type="button" class="t-btn t-down" data-action="crouch" aria-label="Crouch">▼</button>
+        <div class="joy-hint">MOVE</div>
       </div>
 
-      <!-- RIGHT SIDE: Special Power Orbs (top) + Block / Grab / Kick / Punch (bottom) -->
-      <div class="touch-actions">
-        <div class="touch-row touch-row-specials">
-          <button type="button" class="t-btn t-orb locked" id="t-btn-s1" data-action="s1" aria-label="Special 1">
-            <span class="t-ico" id="t-icon-s1">⚡</span>
-            <span class="t-sub" id="t-badge-s1">3H</span>
-          </button>
-          <button type="button" class="t-btn t-orb locked" id="t-btn-s2" data-action="s2" aria-label="Special 2">
-            <span class="t-ico" id="t-icon-s2">🔥</span>
-            <span class="t-sub" id="t-badge-s2">6H</span>
-          </button>
-          <button type="button" class="t-btn t-orb locked" id="t-btn-s3" data-action="s3" aria-label="Special 3">
-            <span class="t-ico" id="t-icon-s3">💥</span>
-            <span class="t-sub" id="t-badge-s3">10H</span>
-          </button>
-          <button type="button" class="t-btn t-orb t-super locked" id="t-btn-super" data-action="super" aria-label="Ultimate Super">
-            <span class="t-ico" id="t-icon-ult">★</span>
-            <span class="t-sub" id="t-badge-ult">0%</span>
-          </button>
-        </div>
-        <div class="touch-row touch-row-normals">
-          <button type="button" class="t-btn t-act t-block" data-action="block" aria-label="Block">
-            <span class="t-main">🛡</span><small>BLOCK</small>
-          </button>
-          <button type="button" class="t-btn t-act t-grab" data-action="grab" aria-label="Grab">
-            <span class="t-main">🤜</span><small>GRAB</small>
-          </button>
-          <button type="button" class="t-btn t-act t-kick" data-action="kick" aria-label="Kick">
-            <span class="t-main">🦵</span><small>KICK</small>
-          </button>
-          <button type="button" class="t-btn t-act t-punch" data-action="punch" aria-label="Punch">
-            <span class="t-main">✊</span><small>PUNCH</small>
-          </button>
-        </div>
-      </div>
-    </div>
+      <!-- RIGHT SIDE: Strictly MAX 4 buttons — 1 large FIGHT + Special 1, Special 2, Special 3 / Ultimate -->
+      <div class="touch-actions-arc">
+        <button type="button" class="t-btn t-orb locked" id="t-btn-s1" data-action="s1" aria-label="Special 1" title="Special 1">
+          <span class="t-ico" id="t-icon-s1">⚡</span>
+          <span class="t-lbl" id="t-lbl-s1">SP1</span>
+          <span class="t-sub" id="t-badge-s1">3H</span>
+          <span class="t-cd-ring" id="t-cd-s1"></span>
+        </button>
 
-    <!-- Floating one-tap fullscreen chip (shown on phone landscape only if browser requires a tap for fullscreen) -->
-    <button type="button" id="fs-prompt-chip" class="hidden" aria-label="Enter Fullscreen">⛶ FULLSCREEN</button>
+        <button type="button" class="t-btn t-orb locked" id="t-btn-s2" data-action="s2" aria-label="Special 2" title="Special 2">
+          <span class="t-ico" id="t-icon-s2">🔥</span>
+          <span class="t-lbl" id="t-lbl-s2">SP2</span>
+          <span class="t-sub" id="t-badge-s2">6H</span>
+          <span class="t-cd-ring" id="t-cd-s2"></span>
+        </button>
 
-    <!-- Portrait Phone Gate: Asks to turn to Landscape, then auto-launches Fullscreen once rotated! -->
-    <div id="rotate-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Rotate Device to Landscape">
-      <div class="rotate-card">
-        <div class="rotate-phone-wrap" aria-hidden="true">
-          <div class="rotate-phone">
-            <div class="rotate-notch"></div>
-            <div class="rotate-screen-glow">KK</div>
-          </div>
-          <div class="rotate-arrow">↻</div>
-        </div>
-        <div class="rotate-eyebrow">BEST IN FULLSCREEN LANDSCAPE</div>
-        <h2>ROTATE YOUR PHONE</h2>
-        <p>Turn your phone sideways to landscape mode.<br />The game will launch automatically in full screen!</p>
-        <button type="button" id="btn-enter-landscape-fs" class="btn-primary rotate-cta">↻ ROTATE &amp; PLAY FULLSCREEN</button>
-        <div class="rotate-hint">All buttons, special powers &amp; arena HUD are optimized for landscape.</div>
+        <button type="button" class="t-btn t-orb t-slot3 locked" id="t-btn-s3" data-action="s3" aria-label="Special 3 / Ultimate" title="Special 3 / Ultimate">
+          <span class="t-ico" id="t-icon-s3">💥</span>
+          <span class="t-lbl" id="t-lbl-s3">SP3</span>
+          <span class="t-sub" id="t-badge-s3">10H</span>
+          <span class="t-cd-ring" id="t-cd-s3"></span>
+        </button>
+
+        <button type="button" class="t-btn t-fight" id="t-btn-fight" data-action="fight" aria-label="Fight Attack" title="Fight (Basic Attack &amp; Combo)">
+          <span class="t-ico">✊</span>
+          <span class="t-fight-lbl">FIGHT</span>
+        </button>
       </div>
     </div>
 
@@ -573,6 +542,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=14"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

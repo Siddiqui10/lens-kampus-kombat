@@ -79,15 +79,15 @@
       ],
       "s3": [
         {
-          "id": "s3_1",
-          "url": "assets/audio/jeet/s3_1.mp3",
+          "id": "sp_s3",
+          "url": "assets/audio/jeet/sp_s3.mp3",
           "category": "s3",
-          "emotion": "excitement",
-          "text": "Arre pyaar bhi hai, power bhi hai! Full throttle, jaan!",
-          "tts": "अरे प्यार भी है, power भी है! चल जान, full throttle मारते हैं!",
-          "duration": 4.2,
-          "voice": "Siddhant",
-          "source": "maya2-native",
+          "emotion": "shouting",
+          "text": "Ab sun meri Bullet ki dahaad!",
+          "tts": "अब सुन मेरी Bullet की दहाड़!",
+          "voice": "hi-IN-MadhurNeural (+6Hz, +10%)",
+          "source": "edge-tts-free",
+          "exact": true,
           "generated": true
         }
       ],
@@ -101,6 +101,48 @@
           "tts": "हा हा! देखा Bullet का जलवा? अरे भाई, तेरी हवा निकाल दी आज!",
           "voice": "hi-IN-MadhurNeural (+6Hz, +10%)",
           "source": "edge-tts-free",
+          "generated": true
+        }
+      ],
+      "s1": [
+        {
+          "id": "sp_s1",
+          "url": "assets/audio/jeet/sp_s1.mp3",
+          "category": "s1",
+          "emotion": "shouting",
+          "text": "Side ho ja bhai, Bullet aa rahi hai!",
+          "tts": "साइड हो जा भाई, Bullet आ रही है!",
+          "voice": "hi-IN-MadhurNeural (+6Hz, +10%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "s2": [
+        {
+          "id": "sp_s2",
+          "url": "assets/audio/jeet/sp_s2.mp3",
+          "category": "s2",
+          "emotion": "excitement",
+          "text": "Baby, aaj milke dhamaal machate hain!",
+          "tts": "Baby, आज मिलके धमाल मचाते हैं!",
+          "voice": "hi-IN-MadhurNeural (+6Hz, +10%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "superStart": [
+        {
+          "id": "sp_ult",
+          "url": "assets/audio/jeet/sp_ult.mp3",
+          "category": "superStart",
+          "emotion": "dramatic",
+          "text": "Pyaar bhi, speed bhi... aur tabahi bhi!",
+          "tts": "प्यार भी, speed भी... और तबाही भी!",
+          "voice": "hi-IN-MadhurNeural (+6Hz, +10%)",
+          "source": "edge-tts-free",
+          "exact": true,
           "generated": true
         }
       ]
@@ -144,6 +186,20 @@
           "source": "edge-tts-free",
           "generated": true
         }
+      ],
+      "s2Gf": [
+        {
+          "id": "sp_s2Gf",
+          "url": "assets/audio/jeet_gf/sp_s2Gf.mp3",
+          "category": "s2Gf",
+          "emotion": "playful",
+          "text": "Haan baby, chalo! Full dhamaal!",
+          "tts": "Haan baby, chalo! Full dhamaal!",
+          "voice": "en-IN-NeerjaExpressiveNeural (+10Hz, +12%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
       ]
     },
     "sumit": {
@@ -162,14 +218,15 @@
       ],
       "s2": [
         {
-          "id": "s2_1",
-          "url": "assets/audio/sumit/s2_1.mp3",
+          "id": "sp_s2",
+          "url": "assets/audio/sumit/sp_s2.mp3",
           "category": "s2",
-          "emotion": "excitement",
-          "text": "Protein ki kami nahi hai! Utha ke patak dunga!",
-          "tts": "अरे protein की कमी नहीं है! अभी उठा के पटक दूँगा!",
+          "emotion": "anger",
+          "text": "Protein piya hai bhai, mazaak nahi!",
+          "tts": "Protein पिया है भाई, मज़ाक नहीं!",
           "voice": "hi-IN-MadhurNeural (-18Hz, -2%)",
           "source": "edge-tts-free",
+          "exact": true,
           "generated": true
         }
       ],
@@ -183,6 +240,48 @@
           "tts": "हा हा हा! Gym में आजा भाई, असली power पता चलेगी!",
           "voice": "hi-IN-MadhurNeural (-18Hz, -2%)",
           "source": "edge-tts-free",
+          "generated": true
+        }
+      ],
+      "s1": [
+        {
+          "id": "sp_s1",
+          "url": "assets/audio/sumit/sp_s1.mp3",
+          "category": "s1",
+          "emotion": "shouting",
+          "text": "Ab kha asli gym ka power!",
+          "tts": "अब खा असली gym का power!",
+          "voice": "hi-IN-MadhurNeural (-18Hz, -2%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "s3": [
+        {
+          "id": "sp_s3",
+          "url": "assets/audio/sumit/sp_s3.mp3",
+          "category": "s3",
+          "emotion": "loud_comic",
+          "text": "Bhai, LUCKNOW CHALTE HAI!",
+          "tts": "भाईईई, Lucknow चलते हैं!",
+          "voice": "hi-IN-MadhurNeural (-18Hz, -2%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "superStart": [
+        {
+          "id": "sp_ult",
+          "url": "assets/audio/sumit/sp_ult.mp3",
+          "category": "superStart",
+          "emotion": "shouting",
+          "text": "Ab aaya asli beast mode!",
+          "tts": "अब आया असली beast mode!",
+          "voice": "hi-IN-MadhurNeural (-18Hz, -2%)",
+          "source": "edge-tts-free",
+          "exact": true,
           "generated": true
         }
       ]
@@ -203,27 +302,57 @@
       ],
       "s2": [
         {
-          "id": "s2_1",
-          "url": "assets/audio/durgesh/s2_1.mp3",
+          "id": "sp_s2",
+          "url": "assets/audio/durgesh/sp_s2.mp3",
           "category": "s2",
-          "emotion": "frustrated_funny",
-          "text": "Arre yeh semicolon kahan gaya?! Error aa gaya phir se!",
-          "tts": "Arre yeh semicolon kahan gaya?! Error aa gaya phir se!",
+          "emotion": "confused_funny",
+          "text": "Yeh code chal kyun nahi raha yaar?!",
+          "tts": "Yeh code chal kyun nahi raha yaar?!",
           "voice": "en-IN-PrabhatNeural (+4Hz, +8%)",
           "source": "edge-tts-free",
+          "exact": true,
           "generated": true
         }
       ],
       "superStart": [
         {
-          "id": "superStart_1",
-          "url": "assets/audio/durgesh/superStart_1.mp3",
+          "id": "sp_ult",
+          "url": "assets/audio/durgesh/sp_ult.mp3",
           "category": "superStart",
           "emotion": "funny_panic",
-          "text": "Coding baad mein, girlfriend pehle! Dimag ghoom gaya!",
-          "tts": "Coding baad mein, girlfriend pehle! Dimag ghoom gaya!",
+          "text": "Coding baad mein, girlfriend pehle!",
+          "tts": "Coding baad mein, girlfriend pehle!",
           "voice": "en-IN-PrabhatNeural (+4Hz, +8%)",
           "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "s1": [
+        {
+          "id": "sp_s1",
+          "url": "assets/audio/durgesh/sp_s1.mp3",
+          "category": "s1",
+          "emotion": "frustrated_funny",
+          "text": "Bhai, assignment pending hai... par pehle tu!",
+          "tts": "Bhai, assignment pending hai... par pehle tu!",
+          "voice": "en-IN-PrabhatNeural (+4Hz, +8%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "s3": [
+        {
+          "id": "sp_s3",
+          "url": "assets/audio/durgesh/sp_s3.mp3",
+          "category": "s3",
+          "emotion": "excitement",
+          "text": "Arey ruk, girlfriend ka call aa raha hai!",
+          "tts": "Arey ruk, girlfriend ka call aa raha hai!",
+          "voice": "en-IN-PrabhatNeural (+4Hz, +8%)",
+          "source": "edge-tts-free",
+          "exact": true,
           "generated": true
         }
       ]
@@ -244,14 +373,15 @@
       ],
       "s3Gf": [
         {
-          "id": "s3Gf_1",
-          "url": "assets/audio/durgesh_gf/s3Gf_1.mp3",
+          "id": "sp_s3Gf",
+          "url": "assets/audio/durgesh_gf/sp_s3Gf.mp3",
           "category": "s3Gf",
-          "emotion": "dramatic_cute",
-          "text": "Arre babu! Phone kaahe nahi utha rahe? Laptop band karo!",
-          "tts": "अरे बाबू! Phone काहे नहीं उठा रहे? पहले laptop बंद करो!",
+          "emotion": "bihari_playful",
+          "text": "Humse baat karo pehle!",
+          "tts": "हमसे बात करो पहिले!",
           "voice": "hi-IN-SwaraNeural (+4Hz, +4%)",
           "source": "edge-tts-free",
+          "exact": true,
           "generated": true
         }
       ],
@@ -265,6 +395,20 @@
           "tts": "का जी, assignment ज़रूरी है कि हम? जल्दी बताइए!",
           "voice": "hi-IN-SwaraNeural (+4Hz, +4%)",
           "source": "edge-tts-free",
+          "generated": true
+        }
+      ],
+      "superGf": [
+        {
+          "id": "sp_superGf",
+          "url": "assets/audio/durgesh_gf/sp_superGf.mp3",
+          "category": "superGf",
+          "emotion": "proud_cute",
+          "text": "Humra Durgesh sabse best hai!",
+          "tts": "हमरा दुर्गेश सबसे best है!",
+          "voice": "hi-IN-SwaraNeural (+4Hz, +4%)",
+          "source": "edge-tts-free",
+          "exact": true,
           "generated": true
         }
       ]
@@ -285,14 +429,15 @@
       ],
       "s1": [
         {
-          "id": "s1_1",
-          "url": "assets/audio/adarsh/s1_1.mp3",
+          "id": "sp_s1",
+          "url": "assets/audio/adarsh/sp_s1.mp3",
           "category": "s1",
           "emotion": "funny_panic",
-          "text": "Baby, help! Dono aa jao jaldi, relationship complicated hai!",
-          "tts": "Baby, help! Dono aa jao jaldi, relationship complicated hai!",
+          "text": "Arey bhai, dono ek saath?!",
+          "tts": "Arey bhai, dono ek saath?!",
           "voice": "en-IN-PrabhatNeural (+14Hz, +14%)",
           "source": "edge-tts-free",
+          "exact": true,
           "generated": true
         }
       ],
@@ -306,6 +451,48 @@
           "tts": "Ha ha! Single log peeche hatt jao, Double Trouble jeet gaya!",
           "voice": "en-IN-PrabhatNeural (+14Hz, +14%)",
           "source": "edge-tts-free",
+          "generated": true
+        }
+      ],
+      "s2": [
+        {
+          "id": "sp_s2",
+          "url": "assets/audio/adarsh/sp_s2.mp3",
+          "category": "s2",
+          "emotion": "dramatic_funny",
+          "text": "Bhai, ab toh gaya main!",
+          "tts": "Bhai, ab toh gaya main!",
+          "voice": "en-IN-PrabhatNeural (+14Hz, +14%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "s3": [
+        {
+          "id": "sp_s3",
+          "url": "assets/audio/adarsh/sp_s3.mp3",
+          "category": "s3",
+          "emotion": "funny_panic",
+          "text": "Arre tum dono shaant ho jao!",
+          "tts": "Arre tum dono shaant ho jao!",
+          "voice": "en-IN-PrabhatNeural (+14Hz, +14%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "superStart": [
+        {
+          "id": "sp_ult",
+          "url": "assets/audio/adarsh/sp_ult.mp3",
+          "category": "superStart",
+          "emotion": "dramatic_funny",
+          "text": "Aaj toh dono milke meri jaan logi!",
+          "tts": "Aaj toh dono milke meri jaan logi!",
+          "voice": "en-IN-PrabhatNeural (+14Hz, +14%)",
+          "source": "edge-tts-free",
+          "exact": true,
           "generated": true
         }
       ]
@@ -349,6 +536,62 @@
           "source": "edge-tts-free",
           "generated": true
         }
+      ],
+      "s1Gf1": [
+        {
+          "id": "sp_s1Gf1",
+          "url": "assets/audio/adarsh_gf1/sp_s1Gf1.mp3",
+          "category": "s1Gf1",
+          "emotion": "bubbly",
+          "text": "Baby, main aa gayi! Ab kya karna hai?",
+          "tts": "Baby, main aa gayi! Ab kya karna hai?",
+          "voice": "en-IN-NeerjaExpressiveNeural (+18Hz, +15%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "s2Gf1": [
+        {
+          "id": "sp_s2Gf1",
+          "url": "assets/audio/adarsh_gf1/sp_s2Gf1.mp3",
+          "category": "s2Gf1",
+          "emotion": "excitement",
+          "text": "Idhar se pink power attack!",
+          "tts": "Idhar se pink power attack!",
+          "voice": "en-IN-NeerjaExpressiveNeural (+18Hz, +15%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "s3Gf1": [
+        {
+          "id": "sp_s3Gf1",
+          "url": "assets/audio/adarsh_gf1/sp_s3Gf1.mp3",
+          "category": "s3Gf1",
+          "emotion": "jealous_cute",
+          "text": "Pehle maine call kiya tha, samjhi?!",
+          "tts": "Pehle maine call kiya tha, samjhi?!",
+          "voice": "en-IN-NeerjaExpressiveNeural (+18Hz, +15%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "superGf1": [
+        {
+          "id": "sp_ultGf1",
+          "url": "assets/audio/adarsh_gf1/sp_ultGf1.mp3",
+          "category": "superGf1",
+          "emotion": "playful",
+          "text": "Pink blast! Dono milke udha dete hain!",
+          "tts": "Pink blast! Dono milke udha dete hain!",
+          "voice": "en-IN-NeerjaExpressiveNeural (+18Hz, +15%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
       ]
     },
     "adarsh_gf2": {
@@ -389,6 +632,216 @@
           "voice": "hi-IN-SwaraNeural (-10Hz, +9%)",
           "source": "edge-tts-free",
           "generated": true
+        }
+      ],
+      "s1Gf2": [
+        {
+          "id": "sp_s1Gf2",
+          "url": "assets/audio/adarsh_gf2/sp_s1Gf2.mp3",
+          "category": "s1Gf2",
+          "emotion": "assertive",
+          "text": "Hatt jao, main bhi aa gayi hoon!",
+          "tts": "हट जाओ, मैं भी आ गई हूँ!",
+          "voice": "hi-IN-SwaraNeural (-10Hz, +9%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "s2Gf2": [
+        {
+          "id": "sp_s2Gf2",
+          "url": "assets/audio/adarsh_gf2/sp_s2Gf2.mp3",
+          "category": "s2Gf2",
+          "emotion": "assertive",
+          "text": "Udhar se purple combo!",
+          "tts": "उधर से purple combo!",
+          "voice": "hi-IN-SwaraNeural (-10Hz, +9%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "s3Gf2": [
+        {
+          "id": "sp_s3Gf2",
+          "url": "assets/audio/adarsh_gf2/sp_s3Gf2.mp3",
+          "category": "s3Gf2",
+          "emotion": "jealous_sassy",
+          "text": "Excuse me, Adarsh sirf mera hai!",
+          "tts": "Excuse me, आदर्श सिर्फ़ मेरा है!",
+          "voice": "hi-IN-SwaraNeural (-10Hz, +9%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ],
+      "superGf2": [
+        {
+          "id": "sp_ultGf2",
+          "url": "assets/audio/adarsh_gf2/sp_ultGf2.mp3",
+          "category": "superGf2",
+          "emotion": "shouting",
+          "text": "Purple storm! Khatam kar do isko!",
+          "tts": "Purple storm! अब ख़त्म कर दो इसको!",
+          "voice": "hi-IN-SwaraNeural (-10Hz, +9%)",
+          "source": "edge-tts-free",
+          "exact": true,
+          "generated": true
+        }
+      ]
+    }
+  },
+  "special_map": {
+    "jeet": {
+      "bulletCharge": [
+        {
+          "speaker": "jeet",
+          "event": "s1"
+        }
+      ],
+      "pillionPower": [
+        {
+          "speaker": "jeet",
+          "event": "s2"
+        },
+        {
+          "speaker": "jeet_gf",
+          "event": "s2Gf"
+        }
+      ],
+      "thunderKick": [
+        {
+          "speaker": "jeet",
+          "event": "s3"
+        }
+      ],
+      "super": [
+        {
+          "speaker": "jeet",
+          "event": "superStart"
+        },
+        {
+          "speaker": "jeet_gf",
+          "event": "superGf"
+        }
+      ]
+    },
+    "sumit": {
+      "dumbbellSmash": [
+        {
+          "speaker": "sumit",
+          "event": "s1"
+        }
+      ],
+      "proteinPunch": [
+        {
+          "speaker": "sumit",
+          "event": "s2"
+        }
+      ],
+      "lucknowCar": [
+        {
+          "speaker": "sumit",
+          "event": "s3"
+        }
+      ],
+      "super": [
+        {
+          "speaker": "sumit",
+          "event": "superStart"
+        }
+      ]
+    },
+    "durgesh": {
+      "assignmentPending": [
+        {
+          "speaker": "durgesh",
+          "event": "s1"
+        }
+      ],
+      "codingError": [
+        {
+          "speaker": "durgesh",
+          "event": "s2"
+        }
+      ],
+      "gfCall": [
+        {
+          "speaker": "durgesh",
+          "event": "s3"
+        },
+        {
+          "speaker": "durgesh_gf",
+          "event": "s3Gf"
+        }
+      ],
+      "super": [
+        {
+          "speaker": "durgesh",
+          "event": "superStart"
+        },
+        {
+          "speaker": "durgesh_gf",
+          "event": "superGf"
+        }
+      ]
+    },
+    "adarsh": {
+      "doubleCall": [
+        {
+          "speaker": "adarsh",
+          "event": "s1"
+        },
+        {
+          "speaker": "adarsh_gf1",
+          "event": "s1Gf1"
+        },
+        {
+          "speaker": "adarsh_gf2",
+          "event": "s1Gf2"
+        }
+      ],
+      "loveTriangle": [
+        {
+          "speaker": "adarsh",
+          "event": "s2"
+        },
+        {
+          "speaker": "adarsh_gf1",
+          "event": "s2Gf1"
+        },
+        {
+          "speaker": "adarsh_gf2",
+          "event": "s2Gf2"
+        }
+      ],
+      "jealousyAttack": [
+        {
+          "speaker": "adarsh",
+          "event": "s3"
+        },
+        {
+          "speaker": "adarsh_gf1",
+          "event": "s3Gf1"
+        },
+        {
+          "speaker": "adarsh_gf2",
+          "event": "s3Gf2"
+        }
+      ],
+      "super": [
+        {
+          "speaker": "adarsh",
+          "event": "superStart"
+        },
+        {
+          "speaker": "adarsh_gf1",
+          "event": "superGf1"
+        },
+        {
+          "speaker": "adarsh_gf2",
+          "event": "superGf2"
         }
       ]
     }

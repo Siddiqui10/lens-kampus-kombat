@@ -29,6 +29,8 @@ class SoundFX {
     this._loadingUrls = new Map();     // url -> Promise<AudioBuffer|null>
     this._activeVoiceSource = null;    // strictly ONE dialogue plays at a time (no overlaps!)
     this._activeVoiceUntil = 0;        // timestamp ms
+    this._seqToken = 0;                // cancels previous companion dialogue chain cleanly!
+    this._seqTimer = null;             // pending gap timer between speaker -> companion
     this._lastClipId = new Map();      // "speaker:event" -> last clip id (avoid immediate repeats)
     this._lastSpeakTime = new Map();   // key -> timestamp ms (anti-spam cooldown)
     this._activeClipCount = 0;
@@ -40,7 +42,7 @@ class SoundFX {
 
   async _loadVoiceManifest() {
     try {
-      const res = await fetch('assets/audio/manifest.json', { cache: 'no-cache' });
+      const res = await fetch('./assets/audio/manifest.json', { cache: 'no-cache' });
       if (!res.ok) return;
       const manifest = await res.json();
       this._manifest = manifest;
@@ -178,14 +180,33 @@ class SoundFX {
   }
 
   stopVoice() {
+    this._seqToken += 1;
+    if (this._seqTimer) {
+      clearTimeout(this._seqTimer);
+      this._seqTimer = null;
+    }
     try {
       if (this._activeVoiceSource) {
+        this._activeVoiceSource.onended = null;
         this._activeVoiceSource.stop();
         this._activeVoiceSource.disconnect();
       }
     } catch {}
     this._activeVoiceSource = null;
     this._activeVoiceUntil = 0;
+  }
+
+  suspend() {
+    this.stopVoice();
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resume() {
+    if (!this.settings.allMuted && this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
   }
 
   _sfxGain(base) {
@@ -239,18 +260,14 @@ class SoundFX {
     src.stop(now + dur + 0.02);
   }
 
-  // Pick a non-repeating clip entry from assets/audio/manifest.json
+  // Strict clip lookup from assets/audio/manifest.json — NEVER borrows another special power's dialogue!
   _pickManifestClip(speaker, eventKey) {
     const spEvents = this._manifest?.clips?.[speaker];
     if (!spEvents) return null;
-    // Try exact event first; for sample approval phase, fall back gracefully only if the speaker has a matching key line!
     let list = spEvents[eventKey];
+    // Only allow neutral non-special fallbacks for intro/comboFinisher (never cross-specials!)
     if (!list || !list.length) {
       if (eventKey === 'intro' || eventKey === 'comboFinisher') list = spEvents.select;
-      else if (eventKey === 's1' || eventKey === 's2' || eventKey === 's3') list = spEvents.s3 || spEvents.s2 || spEvents.s1;
-      else if (eventKey === 'superStart' || eventKey === 'superHit') list = spEvents.superStart || spEvents.s3 || spEvents.victory;
-      else if (eventKey === 's3Gf' || eventKey === 's1Companion') list = spEvents.s3Gf || spEvents.superGf || spEvents.select;
-      else if (eventKey === 'superGf') list = spEvents.superGf || spEvents.s3Gf || spEvents.select;
     }
     if (!list || !list.length) return null;
     const ready = list.filter((e) => e.generated && e.url);
@@ -264,16 +281,28 @@ class SoundFX {
     return chosen;
   }
 
-  _playBuffer(buf, interrupt = false) {
+  _playBuffer(buf, interrupt = false, onFinish = null) {
     const ctx = this.ensureContext();
-    if (!ctx || !this.voiceGain) return false;
+    if (!ctx || !this.voiceGain) {
+      if (onFinish) onFinish();
+      return false;
+    }
     this._syncVoiceGain();
     const now = performance.now();
     // Prevent overlapping dialogues!
     if (!interrupt && this._activeVoiceSource && now < this._activeVoiceUntil) {
+      if (onFinish) onFinish();
       return false;
     }
-    if (interrupt) this.stopVoice();
+    if (interrupt) {
+      try {
+        if (this._activeVoiceSource) {
+          this._activeVoiceSource.onended = null;
+          this._activeVoiceSource.stop();
+          this._activeVoiceSource.disconnect();
+        }
+      } catch {}
+    }
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(this.voiceGain);
@@ -284,9 +313,61 @@ class SoundFX {
         this._activeVoiceSource = null;
         this._activeVoiceUntil = 0;
       }
+      if (onFinish) onFinish();
     };
     src.start();
     return true;
+  }
+
+  /**
+   * Plays an exact sequence of speaker -> companion dialogues back-to-back with ZERO overlap.
+   * Calling this cancels any previous sequence cleanly so rapid specials never collide.
+   */
+  playSequence(steps, { gapMs = 80 } = {}) {
+    if (!Array.isArray(steps) || !steps.length) return '';
+    if (this.settings.allMuted || this.settings.voice * this.settings.master < 0.05) {
+      return steps[0].text || '';
+    }
+    this.stopVoice();
+    const token = this._seqToken;
+    const firstEntry = this._pickManifestClip(steps[0].speaker, steps[0].event);
+    const primaryLabel = firstEntry?.text || steps[0].text || '';
+
+    const runStep = (idx) => {
+      if (token !== this._seqToken || idx >= steps.length) return;
+      const step = steps[idx];
+      const entry = this._pickManifestClip(step.speaker, step.event);
+      if (!entry) {
+        runStep(idx + 1);
+        return;
+      }
+      const next = () => {
+        if (token !== this._seqToken || idx + 1 >= steps.length) return;
+        this._seqTimer = setTimeout(() => {
+          this._seqTimer = null;
+          runStep(idx + 1);
+        }, step.gapAfterMs ?? gapMs);
+      };
+      const cached = this._bufferCache.get(entry.url);
+      if (cached) {
+        this._playBuffer(cached, false, next);
+      } else if (cached === undefined) {
+        this._fetchBuffer(entry.url).then((buf) => {
+          if (token !== this._seqToken) return;
+          if (buf) this._playBuffer(buf, false, next);
+          else next();
+        });
+      } else {
+        next();
+      }
+    };
+
+    runStep(0);
+    return primaryLabel;
+  }
+
+  getSpecialSequence(fighterId, moveName) {
+    return this._manifest?.special_map?.[fighterId]?.[moveName] || null;
   }
 
   /**
@@ -316,8 +397,13 @@ class SoundFX {
       return labelText;
     }
     if (cached === undefined) {
+      const token = interrupt ? (this._seqToken += 1) : this._seqToken;
+      if (interrupt && this._seqTimer) {
+        clearTimeout(this._seqTimer);
+        this._seqTimer = null;
+      }
       this._fetchBuffer(entry.url).then((buf) => {
-        if (buf) this._playBuffer(buf, interrupt);
+        if (buf && token === this._seqToken) this._playBuffer(buf, interrupt);
       });
     }
     return labelText;
